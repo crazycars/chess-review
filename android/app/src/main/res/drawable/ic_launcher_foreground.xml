@@ -3,23 +3,22 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Colin M. L. Burnett knight (GPL-3.0+, via python-chess), drawn as a silhouette -->
+    <!-- Original design: a knight glyph motif on a small board square,
+         rendered from the Unicode chess glyph idea; no third-party artwork. -->
     <group
-        android:translateX="26.00"
-        android:translateY="26.00"
-        android:scaleX="1.2444"
-        android:scaleY="1.2444">
+        android:translateX="30"
+        android:translateY="30">
+        <!-- 2x2 checkerboard backdrop -->
         <path
             android:fillColor="#FFFFFF"
-            android:pathData="M 22,10 C 32.5,11 38.5,18 38,39 L 15,39 C 15,30 25,32.5 23,18" />
+            android:pathData="M0,0 L24,0 L24,24 L0,24 Z M24,24 L48,24 L48,48 L24,48 Z" />
+        <!-- knight glyph silhouette (own drawing, simplified) -->
         <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M 24,18 C 24.38,20.91 18.45,25.37 16,27 C 13,29 13.18,31.34 11,31 C 9.958,30.06 12.41,27.96 11,28 C 10,28 11.19,29.23 10,30 C 9,30 5.997,31 6,26 C 6,24 12,14 12,14 C 12,14 13.89,12.1 14,10.5 C 13.27,9.506 13.5,8.5 13.5,7.5 C 14.5,6.5 16.5,10 16.5,10 L 18.5,10 C 18.5,10 19.28,8.008 21,7 C 22,7 22,10 22,10" />
+            android:fillColor="#262620"
+            android:pathData="M30,12 C36,13 39,17 39,30 L31,30 C31,24 34,25 33,19 C32,15 29,16 27,19 C25,22 22,24 20,25 C18.5,26 18,28 19.5,28.7 C20.5,29.2 21,28.4 21.6,29 C22.3,29.7 21.5,30.8 20.4,31.4 C18.6,32.4 15.5,32.6 14.8,31.4 C14,30 15.5,28 16.8,26 C14.5,25.4 13,23.6 14,21.5 C15,19.3 18,17 20.5,15.5 C22,14.6 23,13.4 23.4,12.3 C23.8,11 23.6,9.8 24.6,9 C26,8 28,10.6 28,11.6 C28,12 29,11.8 30,12 Z" />
+        <!-- base line under the knight -->
         <path
-            android:fillColor="#235C45"
-            android:pathData="M 9.5 25.5 A 0.5 0.5 0 1 1 8.5,25.5 A 0.5 0.5 0 1 1 9.5 25.5 z" />
-        <path
-            android:fillColor="#235C45"
-            android:pathData="M 15 15.5 A 0.5 1.5 0 1 1 14,15.5 A 0.5 1.5 0 1 1 15 15.5 z" />
+            android:fillColor="#262620"
+            android:pathData="M13,33 L40,33 C41,33 41.6,34 41,35 L40,36.5 L13,36.5 C12,36.5 11.4,35.5 12,34.5 Z" />
     </group>
 </vector>

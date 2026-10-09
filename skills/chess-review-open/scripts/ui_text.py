@@ -35,6 +35,7 @@ REVIEW_UI = {
         '评估曲线': 'Evaluation graph',
         '当前评估': 'Current evaluation',
         '已选中内容，长按复制后可粘贴到微信或保存为文件': 'Content selected — long-press to copy, then paste or save it',
+        '页面可离线打开；浏览器笔记建议定期导出保存。': 'The page opens offline; export browser notes regularly.',
         '自动播放': 'Autoplay',
         '暂停播放': 'Pause playback',
         "'播放'": "'Play'",
@@ -77,8 +78,6 @@ REVIEW_UI = {
         'x 吃子 · + 将军 · # 将死': 'x capture · + check · # mate',
         '这里展示固定复盘分支；“自己试走”检查合法走法，并与本页示范比较，不提供实时引擎评分。':
             'This page shows fixed review lines; \"Try it yourself\" checks legality and compares with the demonstrated line, without live engine scoring.',
-        '棋子图形来自 python-chess / Colin M. L. Burnett，GPL-3.0+。页面可离线打开；浏览器笔记建议定期导出保存。':
-            'Piece graphics from python-chess / Colin M. L. Burnett, GPL-3.0+. The page opens offline; export browser notes regularly.',
         "names={K:'白王',Q:'白后',R:'白车',B:'白象',N:'白马',P:'白兵',k:'黑王',q:'黑后',r:'黑车',b:'黑象',n:'黑马',p:'黑兵'}":
             "names={K:'White King',Q:'White Queen',R:'White Rook',B:'White Bishop',N:'White Knight',P:'White Pawn',k:'Black King',q:'Black Queen',r:'Black Rook',b:'Black Bishop',n:'Black Knight',p:'Black Pawn'}",
         "'白方'": "'White'",
@@ -175,6 +174,7 @@ REVIEW_UI = {
         '评估曲线': '形勢グラフ',
         '当前评估': '現在の形勢',
         '已选中内容，长按复制后可粘贴到微信或保存为文件': '選択しました — 長押しコピーして貼り付け・保存してください',
+        '页面可离线打开；浏览器笔记建议定期导出保存。': 'ページはオフラインで開けます。メモは定期的に書き出してください。',
         '自动播放': '自動再生',
         '暂停播放': '一時停止',
         "'播放'": "'再生'",
@@ -217,8 +217,6 @@ REVIEW_UI = {
         'x 吃子 · + 将军 · # 将死': 'x 駒取り · + 王手 · # メイト',
         '这里展示固定复盘分支；“自己试走”检查合法走法，并与本页示范比较，不提供实时引擎评分。':
             'このページは固定のレビュー手順を示します。「自分で試す」は合法手を確認し、本ページの手順と比較します。リアルタイムのエンジン評価はありません。',
-        '棋子图形来自 python-chess / Colin M. L. Burnett，GPL-3.0+。页面可离线打开；浏览器笔记建议定期导出保存。':
-            '駒グラフィックは python-chess / Colin M. L. Burnett（GPL-3.0+）によるものです。ページはオフラインで開けます。メモは定期的に書き出してください。',
         "names={K:'白王',Q:'白后',R:'白车',B:'白象',N:'白马',P:'白兵',k:'黑王',q:'黑后',r:'黑车',b:'黑象',n:'黑马',p:'黑兵'}":
             "names={K:'白キング',Q:'白クイーン',R:'白ルーク',B:'白ビショップ',N:'白ナイト',P:'白ポーン',k:'黒キング',q:'黒クイーン',r:'黒ルーク',b:'黒ビショップ',n:'黒ナイト',p:'黒ポーン'}",
         "'白方'": "'白'",

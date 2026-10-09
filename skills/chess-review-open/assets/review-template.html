@@ -53,7 +53,7 @@
   <div><h3>我的复盘记录</h3><p>当时为什么这样下？漏看了哪枚棋子？下一盘只先改一个习惯。</p><label for="notes" class="side-label" style="margin-left:0">留给下次对局前的自己</label><textarea id="notes" placeholder="@@NOTES_PROMPT@@"></textarea><div class="note-tools"><span id="save-status" aria-live="polite">笔记保存在当前浏览器</span><button id="download-notes">导出我的笔记</button></div><h3>导出与继续复盘</h3><p>@@REVIEW_GUIDE@@</p><div class="exports"><button id="download-pgn">下载 PGN 棋谱</button><button id="copy-pgn">复制棋谱</button>@@GAME_LINK@@</div><details><summary>查看完整 PGN 和对局信息</summary><pre id="pgn"></pre></details><p style="font-size:12px">K 王 · Q 后 · R 车 · B 象 · N 马<br>x 吃子 · + 将军 · # 将死</p></div>
  </div></section>
 </main>
-<footer><p>@@DATE_NOTE@@</p><p>@@PROVENANCE@@ 这里展示固定复盘分支；“自己试走”检查合法走法，并与本页示范比较，不提供实时引擎评分。</p><p>棋子图形来自 python-chess / Colin M. L. Burnett，GPL-3.0+。页面可离线打开；浏览器笔记建议定期导出保存。</p></footer>
+<footer><p>@@DATE_NOTE@@</p><p>@@PROVENANCE@@ 这里展示固定复盘分支；“自己试走”检查合法走法，并与本页示范比较，不提供实时引擎评分。</p><p>页面可离线打开；浏览器笔记建议定期导出保存。</p></footer>
 <div id="toast" role="status" hidden></div>
 <script>
 const DATA=/*__GAME_DATA__*/;

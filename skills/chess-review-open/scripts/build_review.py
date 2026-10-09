@@ -8,9 +8,9 @@ import html
 import json
 import re
 from pathlib import Path
-import chess.svg
 from chess_common import chess, load_game, label, snapshot
 from move_notes import build_move_notes
+from pieces import PIECE_SVG
 from ui_text import LANGUAGES, REVIEW_UI, tr, assert_translated
 
 def esc(value): return html.escape(str(value),quote=True)
@@ -69,7 +69,7 @@ def build(pgn_path,review_path,out_dir,game_index=None,template_path=None,analys
             item['legal'].append({'uci':m.uci(),'san':san,'state':snap(b,m,san)})
         lessons.append(item)
     if not lessons:raise ValueError('At least one instructive lesson or verified position exercise is required')
-    pieces={key:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45">'+value+'</svg>' for key,value in chess.svg.PIECES.items()}
+    pieces=dict(PIECE_SVG)
     result=game.headers.get('Result','*')
     result_text=translate({'1-0':'白方获胜','0-1':'黑方获胜','1/2-1/2':'和棋','*':'结果未记录'}.get(result,'结果未记录'))
     white,black=game.headers.get('White','?'),game.headers.get('Black','?')
