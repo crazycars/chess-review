@@ -91,6 +91,8 @@ pip install chess
 
 ## 目录
 
+- `android/`：把整个复盘流程装进一个 Android App（详见 [android/README.md](android/README.md)）：贴 PGN → 内置 Stockfish 19 离线分析 → 你自己的云端 AI 账号撰写讲解 → 生成同样的互动网页，在手机上离线浏览和归档。
+- `ios/`：同一流程的 iPhone / iPad App（详见 [ios/README.md](ios/README.md)）：SwiftUI + Swift 棋规校验 + Stockfish.js WASM 分析 + 云端 LLM，产物与桌面 / Android 同一套互动 HTML。
 - `skills/chess-review-open/SKILL.md`：助手的工作流程。
 - `scripts/`：棋谱校验、引擎调用、网页构建及浏览器检查。
 - `assets/`：单盘和总入口的 HTML 模板。

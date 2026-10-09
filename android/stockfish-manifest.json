@@ -1,0 +1,12 @@
+{
+  "version": "Stockfish 19",
+  "release_tag": "sf_19",
+  "license": "GPL-3.0",
+  "note": "Official unmodified Stockfish 19 Android arm64 build, repackaged as jniLibs/arm64-v8a/libstockfish.so so Android extracts it to nativeLibraryDir and the app can exec it via ProcessBuilder (UCI over stdin/stdout, no linking). Run as a separate process, same as the desktop skill.",
+  "source_url": "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-android-arm64-universal.tar.gz",
+  "archive": "stockfish-android-arm64-universal.tar.gz",
+  "archive_sha256": "ebb24051aa4a222b4daaf049b882ecf1163d370c128fe02316602643f4d5e426",
+  "member": "stockfish/stockfish-android-arm64-universal",
+  "binary_sha256": "ffd8fc2004d3d19f9fdab95d84c92709aea92e8d3af405eda0b281b23cf1daf8",
+  "binary_bytes": 100695968
+}

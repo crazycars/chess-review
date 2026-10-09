@@ -1,0 +1,8 @@
+.tools/
+.gradle/
+build/
+app/build/
+local.properties
+work-parity/
+*.iml
+.idea/

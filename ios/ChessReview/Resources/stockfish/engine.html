@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stockfish UCI</title>
+</head>
+<body>
+<script>
+(function () {
+  function postNative(line) {
+    try {
+      if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.uci) {
+        webkit.messageHandlers.uci.postMessage(String(line));
+      }
+    } catch (e) {}
+  }
+
+  var pending = [];
+  var worker = null;
+
+  window.uciSend = function (cmd) {
+    cmd = String(cmd);
+    if (worker) {
+      worker.postMessage(cmd);
+    } else {
+      pending.push(cmd);
+    }
+  };
+
+  try {
+    // Stockfish.js 18 lite-single: run as a dedicated Worker (no SharedArrayBuffer).
+    // Expects stockfish.wasm next to stockfish.js (same basename).
+    worker = new Worker("stockfish.js");
+    worker.onmessage = function (ev) {
+      var data = ev && ev.data;
+      if (data == null) return;
+      if (typeof data === "string") {
+        postNative(data);
+      } else if (typeof data === "object" && data.text) {
+        postNative(data.text);
+      } else {
+        postNative(String(data));
+      }
+    };
+    worker.onerror = function (err) {
+      postNative("__engine_error__:" + (err && err.message ? err.message : "worker error"));
+    };
+    while (pending.length) {
+      worker.postMessage(pending.shift());
+    }
+    postNative("__engine_ready__");
+  } catch (e) {
+    postNative("__engine_error__:" + (e && e.message ? e.message : String(e)));
+  }
+})();
+</script>
+</body>
+</html>

@@ -44,9 +44,19 @@ async function main(){
    assert((await page.locator('#feedback').innerText()).includes(lesson.hint));
   }
   await page.locator('#tab-replay').click();
+  assert((await page.locator('#replay-note').innerText()).trim().length>0);
   if(data.states.length>1)await page.locator('#last').click();
   assert((await page.locator('#state-label').innerText()).includes(data.meta.endLabel));
   assert.equal(await page.locator('#movelist button').count(),data.states.length-1);
+  if(data.moveNotes){
+   for(let i=1;i<data.states.length;i++){
+    await page.locator('#timeline').fill(String(i));
+    await page.locator('#timeline').dispatchEvent('input');
+    const noteText=(await page.locator('#replay-note').innerText()).trim();
+    assert(noteText.length>0,`replay note empty at ply ${i}`);
+    assert(!/[+\-]?\d+\.\d+\s*兵/.test(noteText),`pawn-unit eval leaked into note at ply ${i}: ${noteText}`);
+   }
+  }
   if(data.states.length>1){
    await page.locator('#first').click();await page.locator('#play').click();
    await page.waitForTimeout(1400);

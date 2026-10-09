@@ -8,6 +8,8 @@ import json
 import re
 from pathlib import Path
 
+from ui_text import LANGUAGES, LIBRARY_UI, LIBRARY_HEROES, tr, assert_translated
+
 MARKER = '<!-- chess-review-library:v1 -->'
 
 
@@ -46,16 +48,29 @@ def read_review(path):
     }
 
 
-def build(directory, output=None):
+def build(directory, output=None, template_path=None, language='zh', lazy=False):
+    if language not in LANGUAGES:
+        raise ValueError('Unsupported language: %s (supported: %s)' % (language, ', '.join(LANGUAGES)))
     directory = Path(directory).resolve()
     output = Path(output).resolve() if output else directory / 'index.html'
     games = read_library(output)
+    if lazy:
+        # Older indexes embedded full HTML; keep only the filename so entries stay small,
+        # and drop entries whose file no longer exists (the iframe links to it on disk).
+        for game_id, game in list(games.items()):
+            game.pop('html', None)
+            game.setdefault('file', game['id'] + '.html')
+            if not (directory / game['file']).is_file():
+                del games[game_id]
     sources = []
     for path in sorted(directory.glob('*.html')):
         # Only final reviews: never import work/ fixtures, the library, or legacy symlink aliases.
         if path.is_symlink() or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_.+\.html', path.name):
             continue
         game = read_review(path)
+        if lazy:
+            game.pop('html', None)
+            game['file'] = path.name
         for old_id, old in list(games.items()):
             if old.get('fingerprint') == game['fingerprint'] and old_id != game['id']:
                 del games[old_id]
@@ -66,7 +81,12 @@ def build(directory, output=None):
     ordered = sorted(games.values(), key=lambda game: (game['date'], game['id']), reverse=True)
     payload = json.dumps({'version': 1, 'games': ordered}, ensure_ascii=False)
     payload = payload.replace('<', '\\u003c').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
-    template = (Path(__file__).resolve().parent.parent / 'assets/library-template.html').read_text(encoding='utf-8')
+    template_file = Path(template_path) if template_path else Path(__file__).resolve().parent.parent / 'assets/library-template.html'
+    template = tr(template_file.read_text(encoding='utf-8'), language, LIBRARY_UI)
+    assert_translated(template, language, 'library template', LIBRARY_UI)
+    # The hero headline rotates with the size of the archive: every added game advances it.
+    heroes = LIBRARY_HEROES.get(language, LIBRARY_HEROES['en'])
+    template = template.replace(heroes[0], heroes[len(ordered) % len(heroes)])
     content = template.replace('/*__LIBRARY_DATA__*/', payload)
     output.parent.mkdir(parents=True, exist_ok=True)
     temporary = output.with_name(output.name + '.tmp')
@@ -80,5 +100,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', help='Folder containing published dated review HTML files')
     parser.add_argument('--out', help='Default: DIRECTORY/index.html')
+    parser.add_argument('--lazy', action='store_true',
+                        help='Link review files instead of embedding them (index.html stays small; '
+                             'needs the sibling files when opening; used by the Android app)')
     args = parser.parse_args()
-    print(json.dumps(build(args.directory, args.out), ensure_ascii=False))
+    print(json.dumps(build(args.directory, args.out, lazy=args.lazy), ensure_ascii=False))

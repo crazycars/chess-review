@@ -78,7 +78,7 @@ function selectGame(id,scroll=false){
  const changed=selected?.id!==game.id;selected=game;
  $('selected-title').textContent=game.date+' · 对阵 '+game.opponent;
  $('selected-detail').textContent=sideLabel(game)+' · '+game.lessons+' 个复盘重点 · 完整互动复盘';
- if(changed){observer?.disconnect();frame.title=game.date+' 对阵 '+game.opponent+' 的互动复盘';frame.style.height='1000px';frame.srcdoc=game.html}
+ if(changed){observer?.disconnect();frame.title=game.date+' 对阵 '+game.opponent+' 的互动复盘';frame.style.height='1000px';if(game.html){frame.removeAttribute('src');frame.srcdoc=game.html}else{frame.removeAttribute('srcdoc');frame.src=game.file}}
  const hash='#game='+encodeURIComponent(game.id);if(location.hash!==hash){try{history.replaceState(null,'',hash)}catch{location.hash=hash}}
  drawList();if(scroll)$('reader').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -87,7 +87,7 @@ function applyFilter(){const visible=filtered();if(visible.length&&!visible.some
 $('search').addEventListener('input',applyFilter);$('side').addEventListener('change',applyFilter);
 $('clear').onclick=()=>{$('search').value='';$('side').value='all';drawList();$('search').focus()};
 for(const [id,delta] of [['prev-game',-1],['next-game',1]])$(id).onclick=()=>{const visible=filtered(),index=visible.findIndex(game=>game.id===selected?.id),next=visible[index+delta];if(next)selectGame(next.id,true)};
-$('download-review').onclick=()=>{if(!selected)return;const url=URL.createObjectURL(new Blob([selected.html],{type:'text/html;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download=selected.id+'.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)};
+$('download-review').onclick=()=>{if(!selected)return;const save=text=>{if(window.ChessApp&&ChessApp.download){const btn=$('download-review'),old=btn.textContent;if(ChessApp.download(selected.id+'.html',text)){btn.textContent='✓ 已保存';btn.disabled=true;setTimeout(()=>{btn.textContent=old;btn.disabled=false},2500)}return}const file=new File([text],selected.id+'.html',{type:'text/html;charset=utf-8'});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(()=>{});return}const url=URL.createObjectURL(new Blob([text],{type:'text/html;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download=selected.id+'.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)};if(selected.html){save(selected.html)}else{fetch(selected.file).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(save).catch(()=>{})}};
 window.addEventListener('hashchange',()=>selectGame(idFromHash()));
 window.addEventListener('resize',sizeFrame);
 window.addEventListener('scroll',()=>{$('to-top').hidden=window.scrollY<650},{passive:true});

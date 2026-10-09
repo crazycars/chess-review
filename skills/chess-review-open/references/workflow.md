@@ -33,8 +33,10 @@ PGN 解析器可能忽略无意义字符，仍须核对原输入的着法数量�
 代理依据引擎结果编写 `review.json`；脚本不会自动生成自然语言讲解。字段见 `review-schema.md`。
 
 ```sh
-.venv/bin/python "$SKILL_DIR/scripts/build_review.py" work/prepared/normalized.pgn work/review.json --out-dir work/site-staging
+.venv/bin/python "$SKILL_DIR/scripts/build_review.py" work/prepared/normalized.pgn work/review.json --out-dir work/site-staging --analysis work/analysis.json
 ```
+
+可选 `--analysis` 传入 `analyze_game.py` 的输出：构建器据此为整盘回放生成每步一句旁注（棋规事实 + 用户方质量短尾）；不传则只有事实句与重点课覆盖。代理不必也不应为每一步写长文讲解——逐步旁注由构建器承担，LLM 仍只写 4–8 个重点课。
 
 构建器会校验教学变化、执子方和将死标记，拒绝静默覆盖现有 HTML。验证后把正式 HTML、PGN 移入选定的输出目录（默认 `chess-reviews/`），运行：
 

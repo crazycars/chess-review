@@ -1,0 +1,17 @@
+# Xcode / Swift
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+timeline.xctimeline
+playground.xcworkspace
+
+# Generated locally (safe to regenerate)
+# ChessReview.xcodeproj is committed so Mac users can open immediately;
+# re-run generate_xcodeproj.py after adding/removing source files.

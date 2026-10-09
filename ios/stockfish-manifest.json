@@ -1,0 +1,11 @@
+{
+  "version": "Stockfish.js 18 lite-single (WASM)",
+  "upstream": "https://github.com/nmrugg/stockfish.js",
+  "npm_package": "stockfish@18.0.0",
+  "files": [
+    "ChessReview/Resources/stockfish/stockfish.js",
+    "ChessReview/Resources/stockfish/stockfish.wasm"
+  ],
+  "license": "GPL-3.0",
+  "note": "iOS cannot exec a native Stockfish binary like Android ProcessBuilder. The app runs the official Stockfish.js 18 lite single-threaded WASM build inside a hidden WKWebView Worker and speaks UCI over a JS bridge. Stronger than the tiny stockfish.wasm 0.10 builds; no SharedArrayBuffer / COOP-COEP required. Personal sideload / TestFlight only unless you comply with GPLv3 for distribution."
+}

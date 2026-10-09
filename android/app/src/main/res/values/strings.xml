@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">国际象棋复盘</string>
+    <string name="pgn_hint">PGN 棋谱</string>
+    <string name="pgn_helper">Chess.com：对局页 → 分享 → PGN · Lichess：对局页下方 FEN &amp; PGN</string>
+    <string name="pick_pgn">选择 .pgn 文件</string>
+    <string name="start_review">开始复盘</string>
+    <string name="open_library">打开复盘档案</string>
+    <string name="settings">设置</string>
+    <string name="back">返回</string>
+    <string name="share">分享</string>
+    <string name="color_white">我执白</string>
+    <string name="color_black">我执黑</string>
+    <string name="color_label">这盘你执白还是执黑？</string>
+    <string name="white_black_fmt">白方 %1$s · 黑方 %2$s%3$s</string>
+    <string name="settings_title">AI 与引擎设置</string>
+    <string name="base_url_label">API 地址（OpenAI 兼容）</string>
+    <string name="api_key_label">API Key（仅保存在本机）</string>
+    <string name="model_label">模型名</string>
+    <string name="screen_ms_label">全盘筛查每步毫秒数</string>
+    <string name="refine_ms_label">关键局面加深毫秒数</string>
+    <string name="deep_think_label">深度思考（讲解更深入，但可能多等几分钟）</string>
+    <string name="language_label">讲解与界面语言</string>
+    <string name="save">保存</string>
+    <string name="saved">已保存</string>
+    <string name="bad_url">API 地址需要以 http(s):// 开头</string>
+    <string name="license_note">内置 Stockfish 19（GPL-3.0）、python-chess 与 Burnett 棋子图形（GPL-3.0+）、Chaquopy（MIT）。APK 仅限自用侧载；若公开分发需整体按 GPLv3 开源并提供对应源码。</string>
+    <string name="section_cloud_ai">云端 AI</string>
+    <string name="section_engine">引擎参数</string>
+    <string name="review_in_progress">复盘进行中…</string>
+    <string name="ai_process_title">AI 过程</string>
+    <string name="ai_process_hint">复盘开始后，这里会实时显示思考与撰写内容。</string>
+    <string name="think_reasoning_label">【思考】</string>
+    <string name="think_writing_label">【撰写】</string>
+    <string name="toast_empty_pgn">请先粘贴 PGN 棋谱</string>
+    <string name="toast_pick_color">请选择你执白还是执黑</string>
+    <string name="toast_need_key">请先在设置里填写 API Key</string>
+    <string name="toast_shared">已填入分享的棋谱</string>
+    <string name="toast_read_fail">读取文件失败：%1$s</string>
+    <string name="no_reviews_yet">还没有复盘，先在首页生成一盘</string>
+    <string name="share_dialog_title">分享哪个文件？</string>
+    <string name="share_with">分享 %1$s</string>
+    <string name="webview_old">警告：系统 WebView 版本过低（%1$s，需要 105+），复盘页面可能无法正常显示。请更新 Android System WebView。</string>
+    <string name="done_fmt">完成：%1$s</string>
+    <string name="failed_fmt">失败：%1$s（可再次点击开始复盘以续跑）</string>
+    <string name="err_no_html">暂存目录中没有生成 HTML</string>
+    <string name="step_resume">续跑：跳过引擎，继续 AI…</string>
+    <string name="stage_resume">—— 续跑：复用已有引擎分析 ——</string>
+    <string name="stage_resume_drafts">—— 上次中断前的输出（将带入本次请求） ——</string>
+    <string name="stage_validate">—— 校验棋谱 ——</string>
+    <string name="step_prepare">校验棋谱…</string>
+    <string name="step_prepare_done">校验通过：%1$d 个半回合 · 对手 %2$s</string>
+    <string name="stage_engine">—— 引擎筛查 ——</string>
+    <string name="step_engine">启动内置 Stockfish…</string>
+    <string name="step_screen">%1$s 全盘筛查…</string>
+    <string name="step_llm">AI 撰写讲解…</string>
+    <string name="step_llm_fix">AI 修正讲解…</string>
+    <string name="stage_llm">—— AI 撰写讲解 ——</string>
+    <string name="stage_llm_fix">—— AI 修正讲解（第 %1$d 次） ——</string>
+    <string name="stage_no_deep_think">提示：未开启深度思考时通常没有思考链，仅显示撰写内容（可在设置中开启）。</string>
+    <string name="step_llm_wait">等待 AI 响应…</string>
+    <string name="step_llm_think">AI 思考中（累计输出 %1$d 字，深度思考可能需要几分钟）…</string>
+    <string name="step_llm_write">AI 正在撰写讲解（累计输出 %1$d 字）…</string>
+    <string name="stage_retry">—— 连接中断，重试第 %1$d 次 ——</string>
+    <string name="step_retry">AI 连接中断，重试中…</string>
+    <string name="stage_build">—— 构建并校验网页 ——</string>
+    <string name="step_build">构建并校验网页…</string>
+    <string name="step_archive">归档到复盘档案…</string>
+    <string name="step_library">更新档案…</string>
+    <string name="stage_done">—— 完成 ——</string>
+    <string name="step_done">完成 ✓</string>
+    <string-array name="language_names">
+        <item>跟随系统</item>
+        <item>简体中文</item>
+        <item>English</item>
+        <item>日本語</item>
+    </string-array>
+    <string-array name="language_codes">
+        <item>system</item>
+        <item>zh</item>
+        <item>en</item>
+        <item>ja</item>
+    </string-array>
+    <string name="to_latest">↓ 最新</string>
+    <string name="ai_log_title">AI 过程日志 · %1$s</string>
+    <string name="saved_to_downloads">已保存到 下载/ChessReview/%1$s</string>
+    <string name="save_failed">保存失败：%1$s</string>
+    <string name="share_html_and_pgn">HTML + PGN（完整复盘包，推荐）</string>
+    <string name="share_html_only">仅 HTML</string>
+</resources>
