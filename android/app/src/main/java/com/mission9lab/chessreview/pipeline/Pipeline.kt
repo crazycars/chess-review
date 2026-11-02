@@ -1,18 +1,30 @@
 package com.mission9lab.chessreview.pipeline
 
 import android.content.Context
+import android.util.Log
+import com.mission9lab.chessreview.BuildConfig
 import com.mission9lab.chessreview.Prefs
 import com.mission9lab.chessreview.R
 import com.mission9lab.chessreview.engine.AnalysisRunner
+import com.mission9lab.chessreview.engine.EnginePack
 import com.mission9lab.chessreview.engine.UciEngine
 import com.mission9lab.chessreview.llm.LlmCoach
+import com.mission9lab.chessreview.llm.CoachEndpoint
+import com.mission9lab.chessreview.progress.ProgressStore
 import com.mission9lab.chessreview.py.PythonBridge
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
+import android.util.AtomicFile
 import org.json.JSONObject
 import java.io.File
 import java.time.LocalDate
 import java.util.TimeZone
+import java.util.UUID
 
 /**
  * Orchestrates the desktop skill's flow on-device:
@@ -24,8 +36,12 @@ import java.util.TimeZone
  * review.json, and selects the chrome language of the built review and library pages.
  */
 class Pipeline(private val context: Context) {
+    companion object {
+        // A replacement activity must not race the previous run's files/checkpoint.
+        private val runMutex = Mutex()
+    }
 
-    data class Result(val html: File, val pgn: File)
+    data class Result(val html: File, val pgn: File, val engineOnly: Boolean = false)
 
     enum class ThinkKind { STAGE, REASONING, CONTENT }
 
@@ -35,11 +51,15 @@ class Pipeline(private val context: Context) {
         onStep: (String) -> Unit,
         onProgress: (done: Int, total: Int) -> Unit,
         onThinkDelta: (kind: ThinkKind, text: String) -> Unit = { _, _ -> },
+        taskId: String = "legacy",
     ): Result = withContext(Dispatchers.Default) {
+        runMutex.lock()
+        try {
+        val runContext = currentCoroutineContext()
         val templateDir = ensureTemplates()
         val language = Prefs.resolveLanguage(context)
 
-        val fp = Checkpoint.fingerprint(pgnText, userColor)
+        val fp = Checkpoint.fingerprint(pgnText, userColor) + ":" + taskId + ":" + language + ":" + Prefs.screenMs + ":" + Prefs.refineMs
         val existing = Checkpoint.load(context)
         val resume = existing != null &&
             existing.fingerprint == fp &&
@@ -55,6 +75,7 @@ class Pipeline(private val context: Context) {
         val transcript = StringBuilder()
         var transcriptKind: ThinkKind? = null
         fun emit(kind: ThinkKind, text: String) {
+            runContext.ensureActive()
             if (text.isNotEmpty()) {
                 when (kind) {
                     ThinkKind.STAGE -> {
@@ -78,10 +99,20 @@ class Pipeline(private val context: Context) {
 
         if (resume) {
             work = File(existing!!.workDir)
+            val receipt = File(work, "published.json")
+            if (receipt.isFile) {
+                val saved = JSONObject(receipt.readText())
+                val html = File(context.filesDir, "chess-reviews/" + saved.getString("html"))
+                val pgn = File(html.parentFile, html.nameWithoutExtension + ".pgn")
+                if (html.isFile && pgn.isFile) {
+                    PythonBridge.buildLibrary(html.parentFile!!.absolutePath, File(templateDir, "library-template.html").absolutePath, language)
+                    return@withContext Result(html, pgn, saved.optBoolean("engineOnly"))
+                }
+            }
             carryBuildError = existing.lastBuildError
             carryPartialContent = existing.partialContent
             carryPartialReasoning = existing.partialReasoning
-            onStep(context.getString(R.string.step_resume))
+            onStep(context.getString(if (BuildConfig.LLM_COACH_ENABLED) R.string.step_resume else R.string.step_resume_local))
             emit(ThinkKind.STAGE, context.getString(R.string.stage_resume))
             if (carryPartialContent.isNotBlank() || carryPartialReasoning.isNotBlank()) {
                 emit(ThinkKind.STAGE, context.getString(R.string.stage_resume_drafts))
@@ -93,13 +124,14 @@ class Pipeline(private val context: Context) {
                 }
             }
         } else {
-            work = File(context.filesDir, "work/${System.currentTimeMillis()}")
+            work = File(context.filesDir, "work/${UUID.randomUUID()}")
             work.mkdirs()
             Checkpoint.clear(context)
 
             emit(ThinkKind.STAGE, context.getString(R.string.stage_validate))
             onStep(context.getString(R.string.step_prepare))
             val prep = JSONObject(PythonBridge.prepare(pgnText, work.absolutePath))
+            require(prep.getInt("verified_plies") in 1..600) { context.getString(R.string.pgn_limit) }
             val headers = prep.getJSONObject("headers")
             val opponent =
                 if (userColor == "white") headers.optString("Black", "?") else headers.optString("White", "?")
@@ -107,8 +139,8 @@ class Pipeline(private val context: Context) {
 
             emit(ThinkKind.STAGE, context.getString(R.string.stage_engine))
             onStep(context.getString(R.string.step_engine))
-            val engineBinary = File(context.applicationInfo.nativeLibraryDir, "libstockfish.so")
-            val analysis = UciEngine(engineBinary).use { engine ->
+            val engineBinary = EnginePack.resolveBinary(context)
+            val analysis = UciEngine(engineBinary) { runContext.ensureActive() }.use { engine ->
                 val threads = maxOf(1, minOf(4, Runtime.getRuntime().availableProcessors() / 2))
                 engine.configure(threads, 128)
                 onStep(context.getString(R.string.step_screen, engine.engineName))
@@ -122,25 +154,147 @@ class Pipeline(private val context: Context) {
             )
         }
 
+        val archiveDate = LocalDate.now().toString()
+        val timezone = TimeZone.getDefault().id
         val prompt = JSONObject(
             PythonBridge.buildCoachPrompt(
                 File(work, "positions.json").absolutePath,
                 File(work, "analysis.json").absolutePath,
                 userColor,
-                LocalDate.now().toString(),
-                TimeZone.getDefault().id,
+                archiveDate,
+                timezone,
                 language,
             )
         )
         val system = prompt.getString("system")
         val baseUser = prompt.getString("user")
-        val coach = LlmCoach(Prefs.baseUrl, Prefs.apiKey, Prefs.model, Prefs.deepThink)
+        val (coachUrl, coachKey) = if (BuildConfig.LLM_COACH_ENABLED && !Prefs.forceFallbackCoach) {
+            CoachEndpoint.resolve(context)
+        } else {
+            "" to ""
+        }
+        val coach = if (coachKey.isNotBlank()) {
+            LlmCoach(coachUrl, coachKey, Prefs.model, Prefs.deepThink)
+        } else {
+            null
+        }
+
+        suspend fun finishWithReviewJson(reviewJson: String, modeLabel: String): Result {
+            val reviewObj = JSONObject(reviewJson)
+                .put("language", language)
+                .put("user_color", userColor)
+                .put("archive_date", archiveDate)
+                .put("timezone", timezone)
+                .put("coaching_mode", modeLabel)
+            if (modeLabel == "llm") {
+                // Explicit AI-generated label for store / content-compliance disclosure.
+                val stamp = when (language) {
+                    "zh" -> "【人工智能生成】本页讲解由你配置的云端模型生成，可能不准确；着法经本地引擎与规则校验。"
+                    "ja" -> "【AI生成】この解説は設定したクラウドモデルが生成したもので、誤りがあり得ます。手順は端末側で検証しています。"
+                    else -> "[AI-generated] Coaching text came from your configured cloud model and may be inaccurate; moves were checked on-device."
+                }
+                val prior = reviewObj.optString("provenance", "").trim()
+                val alreadyLabeled = prior.contains("人工智能生成") ||
+                    prior.contains("AI-generated") ||
+                    prior.contains("AI生成")
+                if (!alreadyLabeled) {
+                    reviewObj.put("provenance", if (prior.isEmpty()) stamp else "$stamp $prior")
+                }
+            }
+            File(work, "review.json").writeText(reviewObj.toString())
+            runContext.ensureActive()
+            // A failed render/archive must never poison the next repair attempt.
+            val staging = File(work, "site-staging-${UUID.randomUUID()}")
+            staging.mkdirs()
+            emit(ThinkKind.STAGE, context.getString(R.string.stage_build))
+            onStep(context.getString(R.string.step_build) + " · " + modeLabel)
+            PythonBridge.buildReview(
+                File(work, "normalized.pgn").absolutePath,
+                File(work, "review.json").absolutePath,
+                staging.absolutePath,
+                File(templateDir, "review-template.html").absolutePath,
+                File(work, "analysis.json").absolutePath,
+            )
+            onStep(context.getString(R.string.step_archive))
+            runContext.ensureActive()
+            return withContext(NonCancellable) {
+            val reviewsDir = File(context.filesDir, "chess-reviews")
+            val html = archive(staging, reviewsDir)
+            val pgn = File(html.parentFile, html.nameWithoutExtension + ".pgn")
+            // Receipt precedes index generation. A resumed task repairs the index from these
+            // saved files instead of requesting the model again or creating another archive.
+            writeAtomic(File(work, "published.json"), JSONObject().put("html", html.name)
+                .put("engineOnly", modeLabel == "fallback").toString())
+            try {
+                PythonBridge.buildLibrary(
+                    reviewsDir.absolutePath,
+                    File(templateDir, "library-template.html").absolutePath,
+                    language,
+                )
+            } catch (e: Exception) {
+                // These two files were created by this attempt. Keep the previous
+                // atomic library index intact and let a retry start cleanly.
+                html.delete()
+                pgn.delete()
+                AtomicFile(File(work, "published.json")).delete()
+                throw e
+            }
+            // Secondary history/transcript writes must not turn a saved review
+            // into another paid model request or a duplicate archive entry.
+            runCatching {
+                ProgressStore.recordFromFiles(context, File(work, "analysis.json"), html, userColor, pgnText)
+                File(work, "ai-process.txt").writeText(transcript.toString(), Charsets.UTF_8)
+                File(work, "ai-process.txt").copyTo(
+                    File(reviewsDir, html.nameWithoutExtension + ".ai.txt"), overwrite = true,
+                )
+            }.onFailure { Log.w("ChessReview", "Review saved; supplementary history could not be written", it) }
+            // Keep this task's receipt until a different task replaces the checkpoint.
+            onStep(context.getString(R.string.step_done))
+            Result(html, pgn, modeLabel == "fallback")
+            }
+        }
+
+        suspend fun runFallback(reason: String): Result {
+            emit(ThinkKind.STAGE, "Offline / engine coach")
+            onStep(context.getString(R.string.step_fallback, reason))
+            val reviewJson = PythonBridge.buildFallbackReview(
+                File(work, "positions.json").absolutePath,
+                File(work, "analysis.json").absolutePath,
+                userColor,
+                archiveDate,
+                timezone,
+                language,
+                File(work, "review.json").absolutePath,
+            )
+            return finishWithReviewJson(reviewJson, "fallback")
+        }
+
+        if (Prefs.forceFallbackCoach || coach == null) {
+            return@withContext runFallback(
+                if (Prefs.forceFallbackCoach) "forced" else "no-key",
+            )
+        }
 
         if (!Prefs.deepThink) {
             emit(ThinkKind.STAGE, context.getString(R.string.stage_no_deep_think))
         }
 
+        // A fully received response is durable before rendering begins. Interrupted rendering
+        // retries locally; partial streaming drafts never count as a completed response.
+        val cachedResponse = File(work, "coach-response.json")
+        if (cachedResponse.isFile && carryBuildError.isBlank()) {
+            try { return@withContext finishWithReviewJson(cachedResponse.readText(), "llm") }
+            catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                if (!repairable(e)) throw e
+                carryBuildError = e.message.orEmpty()
+            }
+        }
+
         var lastError: Exception? = null
+        val buildErrors = mutableListOf<String>().apply {
+            if (carryBuildError.isNotBlank()) add(carryBuildError)
+        }
         var shownChars = 0
         var partialReasoning = StringBuilder()
         var partialContent = StringBuilder()
@@ -187,7 +341,7 @@ class Pipeline(private val context: Context) {
                 val user = if (attempt == 1) {
                     appendResumeHints(baseUser)
                 } else {
-                    baseUser + "\n\n上一次输出未能通过规则校验，错误是：\n" + lastError?.message +
+                    baseUser + "\n\n此前输出的校验错误如下，请一次修复全部问题：\n" + buildErrors.distinct().joinToString("\n") +
                         "\n请修正问题后重新输出完整的 JSON 对象。"
                 }
                 emit(
@@ -205,7 +359,7 @@ class Pipeline(private val context: Context) {
                 )
 
                 val reviewJson = try {
-                    coach.complete(
+                    coach!!.complete(
                         system,
                         user,
                         onDelta = { reasoningDelta, contentDelta, reasoningChars, contentChars ->
@@ -241,79 +395,63 @@ class Pipeline(private val context: Context) {
                             onStep(context.getString(R.string.step_retry))
                         },
                     )
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
-                    // Keep prior validation error if any; do not treat network failures as build errors.
                     flushCheckpoint(
                         Checkpoint.STAGE_COACHING,
                         if (attempt == 1) carryBuildError else lastError?.message.orEmpty(),
                     )
-                    throw e
+                    // Network / quota failures → deterministic engine review instead of hard fail.
+                    return@withContext runFallback(e.message ?: "llm-error")
                 }
 
-                // Full JSON received — do not re-inject the interrupted draft on later attempts.
                 carryPartialContent = ""
                 carryPartialReasoning = ""
                 carryBuildError = ""
+                writeAtomic(cachedResponse, reviewJson)
 
-                // The language field selects the page chrome; force it from the app setting
-                // rather than trusting the model to echo it back.
-                File(work, "review.json").writeText(
-                    JSONObject(reviewJson).put("language", language).toString()
-                )
-
-                val staging = File(work, "site-staging-$attempt")
-                staging.mkdirs()
-                emit(ThinkKind.STAGE, context.getString(R.string.stage_build))
-                onStep(context.getString(R.string.step_build))
                 try {
-                    PythonBridge.buildReview(
-                        File(work, "normalized.pgn").absolutePath,
-                        File(work, "review.json").absolutePath,
-                        staging.absolutePath,
-                        File(templateDir, "review-template.html").absolutePath,
-                        File(work, "analysis.json").absolutePath,
-                    )
+                    return@withContext finishWithReviewJson(reviewJson, "llm")
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
+                    if (!repairable(e)) throw e
                     lastError = e
+                    buildErrors.add(e.message.orEmpty())
                     flushCheckpoint(Checkpoint.STAGE_BUILD_FAILED, e.message.orEmpty())
-                    if (attempt == 3) throw e
+                    if (attempt == 3) {
+                        return@withContext runFallback(e.message ?: "build-error")
+                    }
                     continue
                 }
-
-                onStep(context.getString(R.string.step_archive))
-                val reviewsDir = File(context.filesDir, "chess-reviews")
-                val html = archive(staging, reviewsDir)
-                val pgn = File(html.parentFile, html.nameWithoutExtension + ".pgn")
-                PythonBridge.buildLibrary(
-                    reviewsDir.absolutePath,
-                    File(templateDir, "library-template.html").absolutePath,
-                    language,
-                )
-                Checkpoint.clear(context)
-                emit(ThinkKind.STAGE, context.getString(R.string.stage_done))
-                onStep(context.getString(R.string.step_done))
-                File(work, "ai-process.txt").writeText(transcript.toString(), Charsets.UTF_8)
-                File(work, "ai-process.txt").copyTo(
-                    File(reviewsDir, html.nameWithoutExtension + ".ai.txt"),
-                    overwrite = true,
-                )
-                return@withContext Result(html, pgn)
             }
-            throw lastError ?: IllegalStateException("unreachable")
+            return@withContext runFallback(lastError?.message ?: "exhausted")
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             runCatching {
                 File(work, "ai-process.txt").writeText(transcript.toString(), Charsets.UTF_8)
             }
             if (File(work, "analysis.json").isFile) {
-                val buildErr = lastError?.message ?: carryBuildError
-                flushCheckpoint(
-                    if (lastError != null) Checkpoint.STAGE_BUILD_FAILED else Checkpoint.STAGE_COACHING,
-                    buildErr,
-                )
+                return@withContext runFallback(e.message ?: "error")
             }
             throw e
         }
+        } finally {
+            runMutex.unlock()
+        }
     }
+
+    private fun writeAtomic(file: File, text: String) {
+        val atomic = AtomicFile(file)
+        val output = atomic.startWrite()
+        try { output.write(text.toByteArray(Charsets.UTF_8)); atomic.finishWrite(output) }
+        catch (e: Exception) { atomic.failWrite(output); throw e }
+    }
+
+    private fun repairable(error: Exception): Boolean = error is org.json.JSONException ||
+        (error is com.chaquo.python.PyException && listOf("ValueError", "TypeError", "KeyError").any { error.message?.contains(it) == true })
 
     /** Copy staging HTML+PGN into chess-reviews/, suffixing _02/_03/… on name conflicts. */
     private fun archive(staging: File, reviewsDir: File): File {
@@ -322,13 +460,19 @@ class Pipeline(private val context: Context) {
             .singleOrNull() ?: error(context.getString(R.string.err_no_html))
         var target = File(reviewsDir, stagedHtml.name)
         var n = 2
-        while (target.exists()) {
+        while (target.exists() || File(reviewsDir, target.nameWithoutExtension + ".pgn").exists()) {
             target = File(reviewsDir, stagedHtml.nameWithoutExtension + "_%02d".format(n) + ".html")
             n++
         }
-        stagedHtml.copyTo(target, overwrite = false)
-        staging.listFiles { f -> f.extension == "pgn" }?.forEach {
-            it.copyTo(File(target.parentFile, target.nameWithoutExtension + ".pgn"), overwrite = false)
+        val stagedPgn = File(staging, stagedHtml.nameWithoutExtension + ".pgn")
+        val targetPgn = File(reviewsDir, target.nameWithoutExtension + ".pgn")
+        try {
+            stagedPgn.copyTo(targetPgn, overwrite = false)
+            stagedHtml.copyTo(target, overwrite = false)
+        } catch (e: Exception) {
+            target.delete()
+            targetPgn.delete()
+            throw e
         }
         return target
     }

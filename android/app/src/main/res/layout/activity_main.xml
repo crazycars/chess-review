@@ -70,14 +70,36 @@
                     android:textSize="12sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_pick_file"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/field_spacing"
-                android:text="@string/pick_pgn"
-                app:icon="@drawable/ic_folder_open" />
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_pick_file"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/pick_pgn"
+                    app:icon="@drawable/ic_folder_open" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_sample"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/load_sample" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_import"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="@string/import_games" />
+            </LinearLayout>
 
             <TextView
                 android:layout_width="match_parent"
@@ -120,6 +142,19 @@
                 android:layout_marginTop="@dimen/section_spacing"
                 android:text="@string/start_review" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_pause" style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:visibility="gone" android:text="@string/pause_review" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_resume" style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:visibility="gone" android:text="@string/resume_review" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_result" style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:visibility="gone" android:text="@string/open_library" />
+
             <com.google.android.material.progressindicator.LinearProgressIndicator
                 android:id="@+id/progress"
                 android:layout_width="match_parent"
@@ -153,6 +188,7 @@
                     android:padding="@dimen/card_padding">
 
                     <TextView
+                        android:id="@+id/ai_process_title_tv"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/ai_process_title"

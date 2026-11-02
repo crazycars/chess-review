@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: GPL-3.0
 """UI chrome translations for the review and library templates.
 
 The templates are authored in Simplified Chinese. For review.json "language" values
@@ -20,6 +20,10 @@ REVIEW_UI = {
     'en': {
         'lang="zh-CN"': 'lang="en"',
         '我的复盘笔记': 'My Review Notes',
+        '✓ 已保存': '✓ Saved',
+        '准确率（启发式，非 Chess.com 同款）': 'Heuristic accuracy; not the Chess.com metric',
+        '准确率': 'Accuracy',
+        '开局未识别': 'Opening unknown',
         '<span>对阵</span>': '<span>vs</span>',
         'aria-label="交互棋盘"': 'aria-label="Interactive board"',
         'aria-label="棋盘"': 'aria-label="board"',
@@ -96,7 +100,7 @@ REVIEW_UI = {
         "'改进分支'": "'Better line'",
         "'找到了！'": "'Found it! '",
         "'。'": "'. '",
-        '这正是本盘的实战走法。': "That's the move you actually played. ",
+        '这正是本盘的实战走法。': 'That is the move you actually played. ',
         '这是合法走法，但不是本页的示范。先重新试走，或查看改进走法比较；这里不会对其他走法自动评分。':
             'Legal, but not the line demonstrated here. Try again or compare with the better line; other moves are not auto-scored.',
         '选择“自己试走”，即可在棋盘上尝试走法': 'Choose \"Try it yourself\" to experiment on the board',
@@ -159,6 +163,10 @@ REVIEW_UI = {
     'ja': {
         'lang="zh-CN"': 'lang="ja"',
         '我的复盘笔记': '私の棋譜レビュー',
+        '✓ 已保存': '✓ 保存しました',
+        '准确率（启发式，非 Chess.com 同款）': '推定精度（Chess.comとは異なる指標）',
+        '准确率': '精度',
+        '开局未识别': 'オープニング不明',
         '<span>对阵</span>': '<span>対戦</span>',
         'aria-label="交互棋盘"': 'aria-label="インタラクティブ盤面"',
         'aria-label="棋盘"': 'aria-label="盤面"',
@@ -223,7 +231,7 @@ REVIEW_UI = {
         "'黑方'": "'黒'",
         "' · 我'": "' · 自分'",
         "'空格'": "'空きマス'",
-        "('第 '": "('",
+        "('第 '": "(''",
         "'第 '": "''",
         " 回合 · 走棋前": '手目 · 着手前',
         "' · 将死'": "' · メイト'",
@@ -337,6 +345,8 @@ LIBRARY_UI = {
         '我的国际象棋复盘': 'My Chess Reviews',
         '跳到当前复盘': 'Skip to current review',
         '我的复盘档案': 'My review archive',
+        '✓ 已保存': '✓ Saved',
+        '>进度</a>': '>Progress</a>',
         '每一盘，都留下一点进步。': 'Every game leaves a little progress.',
         '按日期找回你的棋局，在棋盘上重走关键一步。之后贴入新的棋谱，复盘会继续收进这里。':
             'Find your games by date and replay the key moves on the board. Paste new scoresheets and reviews keep collecting here.',
@@ -385,6 +395,8 @@ LIBRARY_UI = {
         '我的国际象棋复盘': '私のチェスレビュー',
         '跳到当前复盘': '現在のレビューへ',
         '我的复盘档案': '私のレビューアーカイブ',
+        '✓ 已保存': '✓ 保存しました',
+        '>进度</a>': '>進捗</a>',
         '每一盘，都留下一点进步。': '每一局、少しの上達を残す。',
         '按日期找回你的棋局，在棋盘上重走关键一步。之后贴入新的棋谱，复盘会继续收进这里。':
             '日付から対局を探し、盤面でキーの一局を指し直せます。新しい棋譜を貼り付ければ、レビューはここに蓄積されます。',

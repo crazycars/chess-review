@@ -6,20 +6,20 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 
-REPO = r"D:\Devs\ai-programs\chess-review-skill"
-sys.path.insert(0, os.path.join(REPO, r"skills\chess-review-open\scripts"))
-sys.path.insert(0, os.path.join(REPO, r"android\app\src\main\python"))
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(REPO, "skills", "chess-review-open", "scripts"))
+sys.path.insert(0, os.path.join(REPO, "android", "app", "src", "main", "python"))
 
 import android_bridge as ab  # noqa: E402
 
-WORK = os.path.join(REPO, r"android\work-parity")
-TEMPLATES = os.path.join(REPO, r"android\app\src\main\assets")
-EXAMPLES = os.path.join(REPO, r"skills\chess-review-open\examples")
+WORK = os.path.join(REPO, "android", "work-parity")
+TEMPLATES = os.path.join(REPO, "android", "app", "src", "main", "assets")
+EXAMPLES = os.path.join(REPO, "skills", "chess-review-open", "examples")
 
 
 def main():
-    shutil.rmtree(WORK, ignore_errors=True)
     os.makedirs(WORK, exist_ok=True)
 
     pgn = open(os.path.join(EXAMPLES, "white.pgn"), encoding="utf-8").read()
@@ -71,7 +71,7 @@ def main():
     assert "@@" not in html.replace("@@charset", "") or "@@" not in html, "unresolved placeholders"
     assert "const DATA" in html
     assert '"moveNotes"' in html, "moveNotes missing from built review"
-    assert "值得重点看" in html or "这步后形势变差" in html or "局面平稳" in html
+    assert '"classification"' in html and '"classification_label"' in html
     print("[2] build_review_html ok:", os.path.basename(html_path), "·", result["lessons"], "lessons ·", result["positions"], "positions · moveNotes present")
 
     reviews = os.path.join(WORK, "chess-reviews")
@@ -94,4 +94,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    with tempfile.TemporaryDirectory(prefix="chess-android-parity-") as work:
+        WORK = work
+        main()

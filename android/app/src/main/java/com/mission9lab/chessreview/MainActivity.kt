@@ -18,6 +18,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.appcompat.app.AlertDialog
+import com.mission9lab.chessreview.tasks.ReviewTask
+import com.mission9lab.chessreview.tasks.ReviewTasks
+import com.mission9lab.chessreview.tasks.ReviewService
 import androidx.webkit.WebViewCompat
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
@@ -28,6 +34,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.textfield.TextInputEditText
 import com.mission9lab.chessreview.pipeline.Pipeline
 import kotlinx.coroutines.launch
+import java.nio.charset.Charset
 
 class MainActivity : AppCompatActivity() {
 
@@ -45,13 +52,23 @@ class MainActivity : AppCompatActivity() {
     private var lastThinkKind: Pipeline.ThinkKind? = null
     private var proseExtractor = JsonProseExtractor()
     private lateinit var btnToLatest: MaterialButton
+    private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     private val pickPgn = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
-            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             runCatching {
-                contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    ?: error("无法打开所选文件")
+                runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                contentResolver.openInputStream(uri)?.bufferedReader()?.use {
+                    val chars = CharArray(ReviewTask.MAX_PGN_CHARS + 1)
+                    var count = 0
+                    while (count < chars.size) {
+                        val n = it.read(chars, count, chars.size - count)
+                        if (n < 0) break
+                        count += n
+                    }
+                    require(count <= ReviewTask.MAX_PGN_CHARS) { getString(R.string.pgn_limit) }
+                    String(chars, 0, count)
+                } ?: error(getString(R.string.task_failed))
             }.onSuccess { text ->
                 pgnInput.setText(text)
                 showHeaderPreview(text)
@@ -61,6 +78,26 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val onboardingLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == RESULT_OK &&
+            result.data?.getBooleanExtra(OnboardingActivity.EXTRA_LOAD_SAMPLE, false) == true
+        ) {
+            loadSamplePgn()
+        }
+    }
+
+    private val importLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        val pgn = result.data?.getStringExtra(ImportActivity.EXTRA_PGN) ?: return@registerForActivityResult
+        pgnInput.setText(pgn)
+        showHeaderPreview(pgn)
+        Toast.makeText(this, getString(R.string.toast_shared), Toast.LENGTH_SHORT).show()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
@@ -68,6 +105,10 @@ class MainActivity : AppCompatActivity() {
 
         val toolbar = findViewById<MaterialToolbar>(R.id.toolbar)
         applySystemBarInsets(findViewById(R.id.root), toolbar)
+        if (!BuildConfig.LLM_COACH_ENABLED) {
+            // Pure-tool build: neutral "process" wording instead of the AI-streaming label.
+            findViewById<TextView>(R.id.ai_process_title_tv).setText(R.string.ai_process_title_local)
+        }
         tintToolbarMenu(toolbar)
         toolbar.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -76,6 +117,10 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
                 R.id.action_settings -> {
+                    if (ReviewTasks.state.value?.busy == true) {
+                        Toast.makeText(this, R.string.pause_before_settings, Toast.LENGTH_SHORT).show()
+                        return@setOnMenuItemClickListener true
+                    }
                     startActivity(Intent(this, SettingsActivity::class.java))
                     true
                 }
@@ -103,10 +148,54 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btn_pick_file).setOnClickListener {
             pickPgn.launch(arrayOf("application/x-chess-pgn", "application/octet-stream", "text/*", "*/*"))
         }
+        findViewById<MaterialButton>(R.id.btn_sample).setOnClickListener { loadSamplePgn() }
+        findViewById<MaterialButton>(R.id.btn_import).setOnClickListener {
+            importLauncher.launch(Intent(this, ImportActivity::class.java))
+        }
         btnStart.setOnClickListener { startReview() }
+        findViewById<MaterialButton>(R.id.btn_pause).setOnClickListener { ReviewService.pause(this) }
+        findViewById<MaterialButton>(R.id.btn_resume).setOnClickListener {
+            val task = ReviewTasks.state.value ?: return@setOnClickListener
+            if (!Prefs.privacyAck && !Prefs.forceFallbackCoach) { maybeShowOnboarding(); return@setOnClickListener }
+            if (task.resumable) { clearThinkPanel(); ReviewService.start(this, task) }
+        }
+        findViewById<MaterialButton>(R.id.btn_result).setOnClickListener {
+            startActivity(Intent(this, ReviewActivity::class.java))
+        }
+        if (savedInstanceState == null) ReviewTasks.state.value?.takeIf { it.busy || it.resumable }?.let {
+            pgnInput.setText(it.pgn)
+            colorGroup.check(if (it.color == "white") R.id.color_white else R.id.color_black)
+            showHeaderPreview(it.pgn)
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                launch { ReviewTasks.state.collect { renderTask(it) } }
+                launch { ReviewTasks.events.collect { (kind, text) -> appendThink(kind, text) } }
+            }
+        }
 
         handleSharedText(intent)
         checkWebViewVersion()
+        maybeShowOnboarding()
+    }
+
+    private fun maybeShowOnboarding() {
+        if (!Prefs.onboardingDone || (!Prefs.privacyAck && !Prefs.forceFallbackCoach)) {
+            onboardingLauncher.launch(Intent(this, OnboardingActivity::class.java))
+        }
+    }
+
+    private fun loadSamplePgn() {
+        runCatching {
+            assets.open("sample.pgn").bufferedReader(Charset.forName("UTF-8")).use { it.readText() }
+        }.onSuccess { text ->
+            pgnInput.setText(text)
+            showHeaderPreview(text)
+            colorGroup.check(R.id.color_white)
+            Toast.makeText(this, getString(R.string.toast_sample_loaded), Toast.LENGTH_SHORT).show()
+        }.onFailure {
+            Toast.makeText(this, getString(R.string.toast_read_fail, it.message), Toast.LENGTH_LONG).show()
+        }
     }
 
     /** Accept a PGN shared from other apps (ACTION_SEND text/plain), e.g. chess apps or IM. */
@@ -118,6 +207,10 @@ class MainActivity : AppCompatActivity() {
     private fun handleSharedText(intent: Intent?) {
         val text = intent?.getStringExtra(Intent.EXTRA_TEXT) ?: return
         if (text.isNotBlank() && looksLikePgn(text)) {
+            if (text.length > ReviewTask.MAX_PGN_CHARS || ReviewTasks.state.value?.busy == true) {
+                Toast.makeText(this, R.string.input_unavailable, Toast.LENGTH_LONG).show()
+                return
+            }
             pgnInput.setText(text)
             showHeaderPreview(text)
             Toast.makeText(this, getString(R.string.toast_shared), Toast.LENGTH_SHORT).show()
@@ -168,49 +261,79 @@ class MainActivity : AppCompatActivity() {
                 return
             }
         }
-        if (Prefs.apiKey.isBlank()) {
-            Toast.makeText(this, getString(R.string.toast_need_key), Toast.LENGTH_LONG).show()
-            startActivity(Intent(this, SettingsActivity::class.java))
+        if (!Prefs.privacyAck && !Prefs.forceFallbackCoach) {
+            Toast.makeText(this, getString(R.string.onboarding_need_privacy), Toast.LENGTH_LONG).show()
+            onboardingLauncher.launch(Intent(this, OnboardingActivity::class.java))
+            return
+        }
+        if (!Prefs.canStartReview()) {
+            Toast.makeText(this, getString(R.string.onboarding_need_privacy), Toast.LENGTH_LONG).show()
             return
         }
 
-        setBusy(true)
-        status.text = ""
-        clearThinkPanel()
-        val pipeline = Pipeline(this)
-        lifecycleScope.launch {
-            try {
-                val result = pipeline.run(
-                    pgn,
-                    userColor,
-                    onStep = { step -> runOnUiThread { status.text = step } },
-                    onProgress = { done, total ->
-                        runOnUiThread {
-                            progress.visibility = View.VISIBLE
-                            progress.max = total
-                            progress.setProgressCompat(done, true)
-                        }
-                    },
-                    onThinkDelta = { kind, text ->
-                        runOnUiThread { appendThink(kind, text) }
-                    },
-                )
-                runOnUiThread {
-                    status.text = getString(R.string.done_fmt, result.html.name)
-                    clearThinkPanel()
-                    startActivity(Intent(this@MainActivity, ReviewActivity::class.java))
-                }
-            } catch (e: Exception) {
-                Log.e("ChessReview", "复盘管线失败", e)
-                runOnUiThread { status.text = getString(R.string.failed_fmt, e.message) }
-            } finally {
-                runOnUiThread { setBusy(false) }
+        if (ReviewTasks.state.value?.busy == true) return
+        if (pgn.length > ReviewTask.MAX_PGN_CHARS) {
+            Toast.makeText(this, R.string.pgn_limit, Toast.LENGTH_LONG).show(); return
+        }
+        fun launchTask() {
+            clearThinkPanel()
+            val task = ReviewTasks.create(pgn, userColor)
+            ReviewService.start(this, task)
+            if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
             }
+        }
+        if (ReviewTasks.state.value?.resumable == true) {
+            AlertDialog.Builder(this).setMessage(R.string.replace_task)
+                .setPositiveButton(R.string.start_review) { _, _ -> launchTask() }
+                .setNegativeButton(android.R.string.cancel, null).show()
+        } else launchTask()
+    }
+
+    private fun renderTask(task: ReviewTask?) {
+        val busy = task?.busy == true
+        setBusy(busy)
+        findViewById<MaterialButton>(R.id.btn_pause).visibility = if (busy) View.VISIBLE else View.GONE
+        findViewById<MaterialButton>(R.id.btn_resume).visibility = if (task?.resumable == true) View.VISIBLE else View.GONE
+        findViewById<MaterialButton>(R.id.btn_result).visibility = if (task?.status == "succeeded") View.VISIBLE else View.GONE
+        if (task == null) {
+            status.text = ""
+            progress.visibility = View.GONE
+            clearThinkPanel()
+            return
+        }
+        // Pure-tool build picks wording without AI/API mentions for user-visible statuses.
+        fun str(full: Int, local: Int) = getString(if (BuildConfig.LLM_COACH_ENABLED) full else local)
+        status.text = when (task.status) {
+            "paused" -> str(
+                if (task.error == "timeout") R.string.task_timeout else R.string.task_paused,
+                if (task.error == "timeout") R.string.task_timeout_local else R.string.task_paused_local,
+            )
+            "failed" -> str(
+                if (task.error == "storage_error") R.string.task_storage_error else R.string.task_failed,
+                if (task.error == "storage_error") R.string.task_storage_error else R.string.task_failed_local,
+            )
+            "succeeded" -> str(
+                if (task.engineOnly) R.string.task_engine_only else R.string.task_complete,
+                R.string.task_engine_only_local,
+            )
+            else -> task.step.ifBlank { getString(R.string.review_background) }
+        }
+        if (busy && task.total > 0) {
+            progress.visibility = View.VISIBLE
+            progress.max = task.total
+            progress.setProgressCompat(task.done, true)
+        }
+        if (task.status == "succeeded" && !task.opened) {
+            ReviewTasks.update(true) { it.copy(opened = true) }
+            startActivity(Intent(this, ReviewActivity::class.java))
         }
     }
 
     private fun clearThinkPanel() {
-        thinkLog.setText(getString(R.string.ai_process_hint), TextView.BufferType.EDITABLE)
+        val hint = if (BuildConfig.LLM_COACH_ENABLED) R.string.ai_process_hint else R.string.ai_process_hint_local
+        thinkLog.setText(getString(hint), TextView.BufferType.EDITABLE)
         panelHasContent = false
         lastThinkKind = null
         proseExtractor = JsonProseExtractor()
@@ -425,6 +548,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun setBusy(busy: Boolean) {
         btnStart.isEnabled = !busy
+        pgnInput.isEnabled = !busy
+        for (id in listOf(R.id.btn_pick_file, R.id.btn_sample, R.id.btn_import, R.id.color_white, R.id.color_black)) {
+            findViewById<View>(id).isEnabled = !busy
+        }
         btnStart.text = if (busy) getString(R.string.review_in_progress) else getString(R.string.start_review)
         if (!busy) progress.visibility = View.GONE
     }

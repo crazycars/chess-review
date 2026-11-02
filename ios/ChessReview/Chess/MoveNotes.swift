@@ -69,13 +69,27 @@ enum MoveNotes {
             }
 
             var (fact, kind) = factSentence(before: before, after: after, move: move)
-            if isUser, analysis != nil {
-                let loss = lossByPly[i] ?? 0
-                let (tail, qkind) = qualityTail(loss: loss, isRefined: refined.contains(i))
-                if !tail.isEmpty { fact += tail }
-                if let qkind { kind = qkind }
+            var classification: String?
+            if isUser, let rows = analysis?["rows"] as? [[String: Any]] {
+                let row = rows.first { ($0["ply"] as? Int) == i || ($0["ply"] as? NSNumber)?.intValue == i }
+                if let cls = row?["classification"] as? String {
+                    classification = cls
+                    fact += " \(cls)."
+                    if ["inaccuracy", "mistake", "blunder", "miss"].contains(cls) {
+                        kind = "slip"
+                    }
+                } else {
+                    let loss = lossByPly[i] ?? 0
+                    let (tail, qkind) = qualityTail(loss: loss, isRefined: refined.contains(i))
+                    if !tail.isEmpty { fact += tail }
+                    if let qkind { kind = qkind }
+                }
             }
-            notes[String(afterPly)] = ["text": fact, "kind": kind]
+            var note: [String: String] = ["text": fact, "kind": kind]
+            if let classification {
+                note["classification"] = classification
+            }
+            notes[String(afterPly)] = note
         }
         return notes
     }

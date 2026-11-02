@@ -9,7 +9,7 @@ Contact Mission Nine Lab Inc. at info@mission9lab.com.
 Third-party components keep their own licenses and are not covered by these
 terms: the unmodified official Stockfish 19 archives under vendor/stockfish/
 (GPL-3.0), python-chess (GPL-3.0-or-later, installed separately), the chess
-piece artwork by Colin M. L. Burnett distributed via python-chess, and
+the original project piece artwork, and
 Playwright (Apache-2.0, optional). See skills/chess-review-open/NOTICE.md.
 
 ----------------------------------------------------------------------

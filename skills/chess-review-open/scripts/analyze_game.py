@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: GPL-3.0
 """Screen every position and refine instructive moves using a local UCI engine."""
 import argparse
 import json
@@ -7,6 +7,7 @@ from pathlib import Path
 import chess.engine
 from chess_common import chess, load_game, label, pv_san
 from bundled_engine import resolve_engine
+from classify import annotate_rows
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -45,10 +46,15 @@ def main():
             row['after_refined']=evaluate(boards[i+1],args.refine_seconds)
             row['loss_rank_refined']=row['before_refined']['rank_score']-row['after_refined']['rank_score']
         data={'engine':engine.id,'perspective':args.perspective,'screen_seconds':args.seconds,'refine_seconds':args.refine_seconds,
-              'note':'Scores are from the requested player perspective. rank_score uses an internal mate sentinel; never display it as pawn evaluation. Candidate ranking is not a coaching verdict.',
+              'note':'Scores are from the requested player perspective. rank_score uses an internal mate sentinel; never display it as pawn evaluation. Candidate ranking is not a coaching verdict. classification/accuracy are product heuristics, not Chess.com-identical.',
               'headers':dict(game.headers),'rows':rows,'refined_plies':[r['ply'] for r in candidates]}
+        # Opening book plies: first 8 half-moves treated as book when ECO header present.
+        book_plies=set()
+        if game.headers.get('ECO') or game.headers.get('Opening'):
+            book_plies={r['ply'] for r in rows if r['ply']<8 and r['is_user']}
+        accuracy=annotate_rows(data,book_plies=book_plies)
         out=Path(args.out);out.parent.mkdir(parents=True,exist_ok=True);out.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf-8')
-        print(json.dumps({'engine':engine.id,'positions':len(boards),'refined_plies':data['refined_plies'],'output':str(out)},ensure_ascii=False))
+        print(json.dumps({'engine':engine.id,'positions':len(boards),'refined_plies':data['refined_plies'],'accuracy':accuracy,'output':str(out)},ensure_ascii=False))
     finally: engine.quit()
 
 if __name__=='__main__':main()

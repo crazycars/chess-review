@@ -35,7 +35,7 @@ def collect_files() -> tuple[list[Path], list[Path]]:
             continue
         if path.suffix == ".swift":
             sources.append(path)
-        elif path.suffix.lower() in {".html", ".json", ".js", ".wasm", ".txt", ".png", ".svg"}:
+        elif path.suffix.lower() in {".html", ".json", ".js", ".wasm", ".txt", ".png", ".svg", ".pgn"}:
             # Skip nested package junk if any
             if "node_modules" in path.parts:
                 continue
@@ -79,6 +79,7 @@ def main() -> None:
             ".plist": "text.plist.xml",
             ".png": "image.png",
             ".svg": "text.xml",
+            ".pgn": "text",
         }.get(path.suffix.lower(), "file")
 
     for path in sources:

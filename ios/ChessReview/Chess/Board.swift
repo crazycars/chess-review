@@ -1,7 +1,7 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// SPDX-License-Identifier: GPL-3.0
 import Foundation
 
-// MARK: - Square helpers (a1 = 0 … h8 = 63)
+// MARK: - Square helpers (a1 = 0 鈥?h8 = 63)
 
 public enum Square {
     public static let count = 64
@@ -231,7 +231,7 @@ public struct Board: Sendable {
     public mutating func setFen(_ fen: String) throws {
         let parts = fen.split(whereSeparator: { $0.isWhitespace }).map(String.init)
         guard parts.count >= 4 else {
-            throw ChessError.invalidFen("FEN 字段不足：\(fen)")
+            throw ChessError.invalidFen("FEN 瀛楁涓嶈冻锛歕(fen)")
         }
         let placement = parts[0]
         let turn = parts[1]
@@ -243,7 +243,7 @@ public struct Board: Sendable {
         var next = Array(repeating: Optional<Piece>.none, count: 64)
         let ranks = placement.split(separator: "/", omittingEmptySubsequences: false)
         guard ranks.count == 8 else {
-            throw ChessError.invalidFen("FEN 行数不是 8：\(fen)")
+            throw ChessError.invalidFen("FEN 琛屾暟涓嶆槸 8锛歕(fen)")
         }
         for (ri, rankStr) in ranks.enumerated() {
             let rank = 7 - ri
@@ -251,29 +251,29 @@ public struct Board: Sendable {
             for ch in rankStr {
                 if let d = ch.wholeNumberValue {
                     file += d
-                    if file > 8 { throw ChessError.invalidFen("FEN 行过宽：\(fen)") }
+                    if file > 8 { throw ChessError.invalidFen("FEN 琛岃繃瀹斤細\(fen)") }
                 } else if let piece = Piece.from(fenChar: ch) {
-                    if file >= 8 { throw ChessError.invalidFen("FEN 行过宽：\(fen)") }
+                    if file >= 8 { throw ChessError.invalidFen("FEN 琛岃繃瀹斤細\(fen)") }
                     next[Square.from(file: file, rank: rank)] = piece
                     file += 1
                 } else {
-                    throw ChessError.invalidFen("非法棋子字符：\(ch)")
+                    throw ChessError.invalidFen("闈炴硶妫嬪瓙瀛楃锛歕(ch)")
                 }
             }
             if file != 8 {
-                throw ChessError.invalidFen("FEN 行宽度不是 8：\(fen)")
+                throw ChessError.invalidFen("FEN 琛屽搴︿笉鏄?8锛歕(fen)")
             }
         }
 
         guard turn == "w" || turn == "b" else {
-            throw ChessError.invalidFen("非法行棋方：\(turn)")
+            throw ChessError.invalidFen("闈炴硶琛屾鏂癸細\(turn)")
         }
         let epSq: Int?
         if ep == "-" {
             epSq = nil
         } else {
             guard let sq = Square.parse(ep) else {
-                throw ChessError.invalidFen("非法吃过路兵格：\(ep)")
+                throw ChessError.invalidFen("闈炴硶鍚冭繃璺叺鏍硷細\(ep)")
             }
             epSq = sq
         }

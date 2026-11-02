@@ -34,7 +34,7 @@ open ChessReview.xcodeproj
 
 1. 选中 Target **ChessReview** → Signing & Capabilities → 勾选自动签名并选你的 Team  
 2. 选真机或模拟器 → Run  
-3. 设置里填 API 地址 / Key / 模型（默认智谱 GLM，与 Android 相同）
+3. 首次启动完成引导（隐私确认 + API）；设置里填 API 地址 / Key / 模型（默认智谱 GLM，与 Android 相同）。Key 存入钥匙串；可用「测试连接」。隐私政策与 GPL 源码说明见设置页 / `docs/`
 
 命令行：
 
@@ -68,7 +68,7 @@ ios/
     └── Resources/
         ├── review-template.html
         ├── library-template.html
-        ├── pieces.json          # Burnett 棋子 SVG（与 python-chess 同源）
+        ├── pieces.json          # 项目自有高对比度棋子 SVG
         └── stockfish/           # Stockfish.js 18 lite-single + engine.html
 ```
 
@@ -77,11 +77,12 @@ ios/
 - 仅标准国际象棋、单盘 PGN。
 - 引擎为 **lite-single WASM**，比 Android 内置 Stockfish 19 全量 NNUE 弱一些；默认 movetime 可在设置里加大。
 - WKWebView 内「下载 PGN」等 blob 能力会降级；用分享把 HTML 发到浏览器即可。
-- API Key 明文存 UserDefaults；定位为个人侧载 / TestFlight。
+- API Key 存钥匙串（This Device Only）；定位为个人侧载 / TestFlight。公开分发见 `docs/DISTRIBUTION.md`。
+- 尚无托管 LLM：需自备 OpenAI 兼容 Key。
 - 在 Windows 上无法编译验证；首次请在 Mac 上 Run 一次并根据编译错误微调。
 
 ## 许可
 
-- 自有代码与模板：PolyForm Noncommercial 1.0.0（© Mission Nine Lab Inc.），与仓库其余部分一致。
-- 内置 **Stockfish.js / Stockfish**（GPL-3.0）、Burnett 棋子图形（随 python-chess，GPL-3.0+）。
-- **仅自用侧载 / TestFlight 个人分发时通常不构成对外商店分发。** 一旦公开上架或发给他人，整包须按 GPLv3 提供对应源码并保留署名——与 Android README 同一原则。
+- 自有代码与模板：**GPL-3.0**（© Mission Nine Lab Inc.），与仓库其余部分一致。
+- 内置 **Stockfish.js / Stockfish**（GPL-3.0）与项目自有棋子图形。
+- **公开上架或发给他人**时，整包须按 GPLv3 提供对应源码并保留署名。清单见 `docs/SOURCE_OFFER.md`。

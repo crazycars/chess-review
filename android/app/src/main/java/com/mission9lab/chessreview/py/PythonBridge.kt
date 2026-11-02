@@ -41,4 +41,23 @@ object PythonBridge {
     ): String = mod().callAttr(
         "build_coach_prompt", positionsJsonPath, analysisJsonPath, userColor, archiveDate, timezone, language
     ).toString()
+
+    fun buildFallbackReview(
+        positionsJsonPath: String,
+        analysisJsonPath: String,
+        userColor: String,
+        archiveDate: String,
+        timezone: String,
+        language: String,
+        outPath: String,
+    ): String = mod().callAttr(
+        "build_fallback_review_json",
+        positionsJsonPath,
+        analysisJsonPath,
+        userColor,
+        archiveDate,
+        timezone,
+        language,
+        outPath,
+    ).toString()
 }

@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// SPDX-License-Identifier: GPL-3.0
 import Foundation
 
 /// Parsed single-game PGN with validated mainline moves.
@@ -23,20 +23,20 @@ public enum PGN {
     public static func load(_ text: String, gameIndex: Int? = nil) throws -> (game: PGNGame, normalized: String) {
         let games = splitGames(text)
         if games.isEmpty {
-            throw ChessError.pgn("未找到 PGN 对局。")
+            throw ChessError.pgn("鏈壘鍒?PGN 瀵瑰眬銆?)
         }
         if gameIndex == nil, games.count != 1 {
-            throw ChessError.pgn("棋谱含多盘对局，请先拆成单盘再贴。")
+            throw ChessError.pgn("妫嬭氨鍚鐩樺灞€锛岃鍏堟媶鎴愬崟鐩樺啀璐淬€?)
         }
         let idx = gameIndex ?? 0
         guard idx >= 0, idx < games.count else {
-            throw ChessError.pgn("对局序号越界：\(idx)（共 \(games.count) 盘）。")
+            throw ChessError.pgn("瀵瑰眬搴忓彿瓒婄晫锛歕(idx)锛堝叡 \(games.count) 鐩橈級銆?)
         }
         let raw = games[idx]
         var headers = try parseHeaders(raw)
         let movetext = stripHeaders(raw)
 
-        // Normalize Link markdown → bare URL
+        // Normalize Link markdown 鈫?bare URL
         if let link = headers["Link"],
            let url = extractMarkdownURL(link) {
             headers["Link"] = url
@@ -47,10 +47,10 @@ public enum PGN {
         do {
             board = try Board(fen: startFen)
         } catch {
-            throw ChessError.pgn("无效起始局面：\(startFen)")
+            throw ChessError.pgn("鏃犳晥璧峰灞€闈細\(startFen)")
         }
         if !board.isValid() {
-            throw ChessError.pgn("无效起始局面：\(board.fen())")
+            throw ChessError.pgn("鏃犳晥璧峰灞€闈細\(board.fen())")
         }
 
         let tokens = tokenizeMovetext(movetext)
@@ -65,22 +65,22 @@ public enum PGN {
             do {
                 let move = try MoveSAN.parseSAN(board: board, san: token)
                 if !board.isLegal(move) {
-                    throw ChessError.illegalMove("第 \(i + 1) 半回合非法着法：\(token)")
+                    throw ChessError.illegalMove("绗?\(i + 1) 鍗婂洖鍚堥潪娉曠潃娉曪細\(token)")
                 }
                 board.make(move)
                 if !board.isValid() {
-                    throw ChessError.pgn("第 \(i + 1) 半回合后局面非法。")
+                    throw ChessError.pgn("绗?\(i + 1) 鍗婂洖鍚堝悗灞€闈㈤潪娉曘€?)
                 }
                 moves.append(move)
             } catch let e as ChessError {
-                throw ChessError.pgn("棋谱着法非法（第 \(i + 1) 半回合：\(token)）：\(e.localizedDescription)")
+                throw ChessError.pgn("妫嬭氨鐫€娉曢潪娉曪紙绗?\(i + 1) 鍗婂洖鍚堬細\(token)锛夛細\(e.localizedDescription)")
             } catch {
-                throw ChessError.pgn("棋谱着法非法（第 \(i + 1) 半回合：\(token)）。")
+                throw ChessError.pgn("妫嬭氨鐫€娉曢潪娉曪紙绗?\(i + 1) 鍗婂洖鍚堬細\(token)锛夈€?)
             }
         }
 
         if moves.isEmpty, headers["FEN"] == nil {
-            throw ChessError.pgn("未找到着法。请提供棋谱，或提供已核验的 FEN 做单局面练习。")
+            throw ChessError.pgn("鏈壘鍒扮潃娉曘€傝鎻愪緵妫嬭氨锛屾垨鎻愪緵宸叉牳楠岀殑 FEN 鍋氬崟灞€闈㈢粌涔犮€?)
         }
 
         let result = headers["Result"] ?? "*"
@@ -144,7 +144,7 @@ public enum PGN {
 
             if trimmed.isEmpty {
                 if inHeaders {
-                    // blank line after headers — still same game
+                    // blank line after headers 鈥?still same game
                     current.append(line)
                     inHeaders = false
                 } else if sawMovetext {
@@ -260,18 +260,18 @@ public enum PGN {
             var t = token.trimmingCharacters(in: .whitespacesAndNewlines)
             token = ""
             guard !t.isEmpty else { return }
-            // Strip glued move numbers: "12.e4" / "12...e5" / "12…e5"
+            // Strip glued move numbers: "12.e4" / "12...e5" / "12鈥5"
             if let r = t.range(of: #"^\d+\.{1,3}"#, options: .regularExpression) {
                 t = String(t[r.upperBound...])
-            } else if let r = t.range(of: #"^\d+…"#, options: .regularExpression) {
+            } else if let r = t.range(of: #"^\d+鈥?#, options: .regularExpression) {
                 t = String(t[r.upperBound...])
             }
             t = t.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !t.isEmpty else { return }
             if isMoveNumber(t) { return }
-            // Skip NAGs ($1, $3, …) and bare ellipsis leftovers
+            // Skip NAGs ($1, $3, 鈥? and bare ellipsis leftovers
             if t.hasPrefix("$") { return }
-            if t == "..." || t == "…" { return }
+            if t == "..." || t == "鈥? { return }
             result.append(t)
         }
 
@@ -296,7 +296,7 @@ public enum PGN {
                 flush()
                 depthParen = 1
             case ";", "%":
-                // rest of line comment — skip to newline
+                // rest of line comment 鈥?skip to newline
                 flush()
                 while i < text.endIndex, text[i] != "\n" {
                     i = text.index(after: i)
@@ -314,11 +314,11 @@ public enum PGN {
     }
 
     private static func isMoveNumber(_ t: String) -> Bool {
-        // 1.  12.  12...  12…
+        // 1.  12.  12...  12鈥?
         let pattern = #"^\d+\.(\.\.)?$"#
         if t.range(of: pattern, options: .regularExpression) != nil { return true }
-        // 12… (unicode ellipsis)
-        if t.range(of: #"^\d+…$"#, options: .regularExpression) != nil { return true }
+        // 12鈥?(unicode ellipsis)
+        if t.range(of: #"^\d+鈥?"#, options: .regularExpression) != nil { return true }
         return false
     }
 

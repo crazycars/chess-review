@@ -1,0 +1,7 @@
+{
+  "note": "Optional on-demand Stockfish download. Leave download_url empty to use packaged jniLibs only.",
+  "version": "19",
+  "download_url": "",
+  "sha256": "",
+  "binary_bytes": 100695968
+}

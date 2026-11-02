@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy</title>
+  <style>
+    body { font-family: system-ui, sans-serif; line-height: 1.55; margin: 16px; color: #1a1a1a; }
+    h1 { font-size: 1.35rem; } h2 { font-size: 1.1rem; margin-top: 1.4em; }
+    p, li { font-size: 0.95rem; color: #333; }
+    .muted { color: #666; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <h1>隐私政策 / Privacy Policy</h1>
+  <p class="muted">Chess Review Open · Mission Nine Lab Inc. · 生效日期 / Effective: 2026-04-15</p>
+
+  <h2>我们收集什么 / What we collect</h2>
+  <p>本 App <strong>不</strong>运营自有账号系统或分析后台。你粘贴的 PGN、引擎分析摘要与 AI 讲解请求只会发往<strong>你在设置中填写的</strong> OpenAI 兼容 API 地址（默认智谱 GLM）。Mission Nine Lab 不会收到这些内容。</p>
+  <p>This app has <strong>no</strong> first-party account or analytics backend. PGN digests, engine evidence, and coaching prompts are sent only to the OpenAI-compatible endpoint <strong>you configure</strong> (default: Zhipu GLM). Mission Nine Lab does not receive that data.</p>
+
+  <h2>本机存储 / On-device storage</h2>
+  <ul>
+    <li>API Key：Android Keystore / iOS Keychain 加密存储；不写入明文偏好，也不纳入云备份。</li>
+    <li>API key: encrypted via Android Keystore / iOS Keychain; not stored in plaintext prefs or cloud backups.</li>
+    <li>复盘 HTML / PGN：保存在 App 私有目录；卸载即删除（除非你已分享导出）。</li>
+    <li>Review HTML/PGN: kept in the app sandbox; removed on uninstall unless you exported them.</li>
+    <li>网页笔记：存在 WebView localStorage，不会自动同步到其他设备。</li>
+    <li>In-page notes: WebView localStorage only; not synced across devices.</li>
+  </ul>
+
+  <h2>第三方 / Third parties</h2>
+  <p>你选择的 AI 服务商（如智谱、OpenAI）有各自的隐私政策。引擎 Stockfish 仅在本机运行，不联网。</p>
+  <p>Your chosen AI provider has its own privacy policy. Stockfish runs only on-device and does not phone home.</p>
+
+  <h2>联系 / Contact</h2>
+  <p>Mission Nine Lab Inc. · <a href="mailto:info@mission9lab.com">info@mission9lab.com</a></p>
+  <p>完整文本亦见仓库 <code>docs/privacy.md</code>。 / Full text also in <code>docs/privacy.md</code>.</p>
+</body>
+</html>

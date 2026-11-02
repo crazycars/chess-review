@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// SPDX-License-Identifier: GPL-3.0
 import Foundation
 
 /// Helpers mirroring Android `android_bridge._legal_sans` / `_pv_san`.

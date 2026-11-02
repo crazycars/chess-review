@@ -2,10 +2,17 @@ package com.mission9lab.chessreview.llm
 
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
@@ -31,8 +38,48 @@ class LlmCoach(
         .connectTimeout(30, TimeUnit.SECONDS)
         .readTimeout(180, TimeUnit.SECONDS) // max pause between SSE chunks (thinking pauses)
         .writeTimeout(60, TimeUnit.SECONDS)
-        .retryOnConnectionFailure(true)
+        .callTimeout(10, TimeUnit.MINUTES)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .retryOnConnectionFailure(false)
         .build()
+
+    /**
+     * Lightweight connectivity check: non-streaming completion with max_tokens=1.
+     * Returns a short success message or throws [IOException] with a readable reason.
+     */
+    suspend fun testConnection(): String = withContext(Dispatchers.IO) {
+        val messages = JSONArray()
+            .put(JSONObject().put("role", "user").put("content", "ping"))
+        val body = JSONObject()
+            .put("model", model)
+            .put("messages", messages)
+            .put("max_tokens", 1)
+            .put("temperature", 0)
+            .put("stream", false)
+        val host = baseUrl.lowercase()
+        if (host.contains("z.ai") || host.contains("bigmodel")) {
+            body.put("thinking", JSONObject().put("type", "disabled"))
+        }
+        val probeClient = client.newBuilder()
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(45, TimeUnit.SECONDS)
+            .build()
+        val request = Request.Builder()
+            .url(baseUrl.trimEnd('/') + "/chat/completions")
+            .header("Authorization", "Bearer $apiKey")
+            .header("Accept", "application/json")
+            .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .build()
+        execute(probeClient, request) { resp ->
+            val text = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) {
+                throw IOException("HTTP ${resp.code}")
+            }
+            val usedModel = runCatching { JSONObject(text).optString("model", model) }.getOrDefault(model)
+            "连接成功 · 模型 $usedModel"
+        }
+    }
 
     /**
      * @param onDelta called for each SSE chunk with raw reasoning/content fragments and running totals
@@ -45,20 +92,12 @@ class LlmCoach(
             { _, _, _, _ -> },
         onRetry: (attempt: Int) -> Unit = {},
     ): String = withContext(Dispatchers.IO) {
-        var last: IOException? = null
-        repeat(2) { attempt ->
-            if (attempt > 0) onRetry(attempt + 1)
-            try {
-                return@withContext completeOnce(system, user, onDelta)
-            } catch (e: IOException) {
-                Log.w(TAG, "LLM call attempt ${attempt + 1} failed", e)
-                last = e
-            }
-        }
-        throw last ?: IOException("LLM request failed")
+        currentCoroutineContext().ensureActive()
+        // A provider may have billed a request even if its response was lost. No silent retry.
+        completeOnce(system, user, onDelta)
     }
 
-    private fun completeOnce(
+    private suspend fun completeOnce(
         system: String,
         user: String,
         onDelta: (reasoningDelta: String, contentDelta: String, reasoningChars: Int, contentChars: Int) -> Unit,
@@ -83,17 +122,17 @@ class LlmCoach(
             .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
             .build()
 
-        client.newCall(request).execute().use { resp ->
+        return execute(client, request) { resp ->
             if (!resp.isSuccessful) {
-                val text = resp.body?.string() ?: ""
-                throw IOException("API 错误 ${resp.code}：${text.take(600)}")
+                throw IOException("HTTP ${resp.code}")
             }
             val source = resp.body?.source() ?: throw IOException("空响应体")
             val content = StringBuilder()
             val reasoning = StringBuilder()
             var lastStatusReport = -1
             while (true) {
-                val line = source.readUtf8Line() ?: break
+                if (source.exhausted()) break
+                val line = source.readUtf8LineStrict(512 * 1024)
                 if (!line.startsWith("data:")) continue
                 val payload = line.removePrefix("data:").trim()
                 if (payload.isEmpty()) continue
@@ -106,6 +145,7 @@ class LlmCoach(
                 val piece = delta.optString("content", "")
                 if (think.isNotEmpty()) reasoning.append(think)
                 if (piece.isNotEmpty()) content.append(piece)
+                if (content.length + reasoning.length > 2 * 1024 * 1024) throw IOException("response_too_large")
                 if (think.isNotEmpty() || piece.isNotEmpty()) {
                     onDelta(think, piece, reasoning.length, content.length)
                 }
@@ -118,7 +158,27 @@ class LlmCoach(
                 }
             }
             if (content.isBlank()) throw IOException("AI 返回了空内容")
-            return extractJson(content.toString())
+            extractJson(content.toString())
+        }
+    }
+
+    /** Cancel the socket as well as the coroutine, including while reading SSE. */
+    private suspend fun <T> execute(
+        http: OkHttpClient, request: Request, read: (Response) -> T,
+    ): T = coroutineScope {
+        val call = http.newCall(request)
+        val cancellation = launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                awaitCancellation()
+            } finally {
+                call.cancel()
+            }
+        }
+        try {
+            currentCoroutineContext().ensureActive()
+            call.execute().use(read)
+        } finally {
+            cancellation.cancel()
         }
     }
 

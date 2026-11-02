@@ -1,6 +1,7 @@
 package com.mission9lab.chessreview.pipeline
 
 import android.content.Context
+import android.util.AtomicFile
 import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
@@ -44,7 +45,7 @@ internal data class Checkpoint(
             val f = file(context)
             if (!f.isFile) return null
             return runCatching {
-                val o = JSONObject(f.readText())
+                val o = JSONObject(AtomicFile(f).openRead().bufferedReader().use { it.readText() })
                 Checkpoint(
                     fingerprint = o.getString("fingerprint"),
                     workDir = o.getString("workDir"),
@@ -59,11 +60,16 @@ internal data class Checkpoint(
         fun save(context: Context, checkpoint: Checkpoint) {
             val f = file(context)
             f.parentFile?.mkdirs()
-            f.writeText(checkpoint.toJson().toString(2))
+            val atomic = AtomicFile(f)
+            val output = atomic.startWrite()
+            try {
+                output.write(checkpoint.toJson().toString(2).toByteArray(Charsets.UTF_8))
+                atomic.finishWrite(output)
+            } catch (e: Exception) { atomic.failWrite(output); throw e }
         }
 
         fun clear(context: Context) {
-            file(context).delete()
+            AtomicFile(file(context)).delete()
         }
 
         fun canResumeEngine(cp: Checkpoint?): Boolean {

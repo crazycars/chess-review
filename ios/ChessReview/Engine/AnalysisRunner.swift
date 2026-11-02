@@ -136,16 +136,28 @@ enum AnalysisRunner {
         // Preserve header dictionary as JSON-compatible map.
         let headersJSON: [String: Any] = positions.headers.reduce(into: [:]) { $0[$1.key] = $1.value }
 
-        return [
+        var analysis: [String: Any] = [
             "engine": engine.engineName,
             "perspective": userColor,
             "screen_seconds": Double(screenMs) / 1000.0,
             "refine_seconds": Double(refineMs) / 1000.0,
-            "note": "Scores are from the requested player perspective. rank_score uses an internal mate sentinel; never display it as pawn evaluation. Candidate ranking is not a coaching verdict.",
+            "note": "Scores are from the requested player perspective. rank_score uses an internal mate sentinel; never display it as pawn evaluation. Candidate ranking is not a coaching verdict. classification/accuracy are product heuristics.",
             "headers": headersJSON,
             "rows": rows,
             "refined_plies": refinedPlies,
         ]
+        var bookPlies = Set<Int>()
+        let eco = (headersJSON["ECO"] as? String) ?? ""
+        let opening = (headersJSON["Opening"] as? String) ?? ""
+        if !eco.isEmpty || !opening.isEmpty {
+            for row in rows {
+                if (row["is_user"] as? Bool) == true, let ply = row["ply"] as? Int, ply < 8 {
+                    bookPlies.insert(ply)
+                }
+            }
+        }
+        Classify.annotate(&analysis, bookPlies: bookPlies)
+        return analysis
     }
 
     /// Pretty-print analysis JSON (UTF-8).

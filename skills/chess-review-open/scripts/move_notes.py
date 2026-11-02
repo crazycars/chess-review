@@ -1,14 +1,12 @@
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: GPL-3.0
 """Deterministic per-move replay notes (fact sentence + optional engine quality tag).
 
 Does not call an LLM. Does not emit pawn-unit scores or rank_score numbers.
 Keys are post-move state indices (1…N), matching review-template movelist buttons.
 """
 from chess_common import chess
-
-# Internal loss thresholds on analysis loss_rank (centipawn-like; mates use large sentinels).
-_LOSS_QUIET = 40
-_LOSS_SLIP = 150
+from classify import classify_cpl, label_for, quality_tail
+from explain import cost_tail
 
 _PIECE_ZH = {
     chess.KING: '王', chess.QUEEN: '后', chess.ROOK: '车',
@@ -33,7 +31,6 @@ def build_move_notes(boards, moves, lessons, user_color, analysis=None, language
     analysis: optional dict from analyze_game.py (rows, refined_plies)
     """
     user_is_white = user_color == 'white'
-    refined = set((analysis or {}).get('refined_plies') or [])
     loss_by_ply = {}
     for row in (analysis or {}).get('rows') or []:
         ply = row.get('ply')
@@ -68,14 +65,41 @@ def build_move_notes(boards, moves, lessons, user_color, analysis=None, language
             continue
 
         fact, kind = _fact_sentence(before, after, move, san, language)
+        classification = None
+        cpl = None
         if is_user and analysis is not None:
-            loss = loss_by_ply.get(i, 0) or 0
-            quality, qkind = _quality_tail(loss, i in refined, language)
+            row = None
+            for r in (analysis.get('rows') or []):
+                if r.get('ply') == i:
+                    row = r
+                    break
+            if row and row.get('classification'):
+                classification = row['classification']
+                cpl = row.get('cpl')
+            else:
+                loss = loss_by_ply.get(i, 0) or 0
+                classification = classify_cpl(loss)
+                cpl = min(int(loss or 0), 1000)
+            quality, qkind = quality_tail(classification, language)
             if quality:
                 fact = fact + quality
-            if qkind:
-                kind = qkind
-        notes[str(after_ply)] = {'text': fact, 'kind': kind}
+                # Attach the material cost of the slip in human units.
+                if qkind in ('inaccuracy', 'mistake', 'blunder', 'miss') and cpl:
+                    tail = cost_tail(int(cpl), language)
+                    if tail:
+                        end = '.' if language == 'en' else '。'
+                        fact = fact.rstrip('。.') + tail + end
+            if qkind in ('inaccuracy', 'mistake', 'blunder', 'miss'):
+                kind = 'slip'
+            elif qkind in ('best', 'excellent', 'good', 'book'):
+                kind = kind if kind in ('check', 'capture') else 'quiet'
+        note = {'text': fact, 'kind': kind}
+        if classification:
+            note['classification'] = classification
+            note['classification_label'] = label_for(classification, language)
+        if cpl is not None:
+            note['cpl'] = cpl
+        notes[str(after_ply)] = note
     return notes
 
 
@@ -172,23 +196,3 @@ def _fact_sentence(before, after, move, san, language):
             text += ' 将军。'
     return text, kind
 
-
-def _quality_tail(loss, is_refined, language):
-    """Return (suffix_text, kind_or_None). Never includes numeric eval."""
-    if is_refined or loss >= _LOSS_SLIP:
-        if language == 'en':
-            return ' Worth a closer look.', 'slip'
-        if language == 'ja':
-            return ' 重点的に見直したい一手。', 'slip'
-        return ' 值得重点看。', 'slip'
-    if loss >= _LOSS_QUIET:
-        if language == 'en':
-            return ' The position got worse after this.', 'slip'
-        if language == 'ja':
-            return ' この手のあと形勢が悪化。', 'slip'
-        return ' 这步后形势变差。', 'slip'
-    if language == 'en':
-        return ' Position stays quiet.', None
-    if language == 'ja':
-        return ' 局面は穏やか。', None
-    return ' 局面平稳。', None

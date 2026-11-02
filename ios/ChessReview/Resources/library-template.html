@@ -1,11 +1,11 @@
 <!doctype html>
-<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0 -->
+<!-- SPDX-License-Identifier: GPL-3.0 -->
 <!-- chess-review-library:v1 -->
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>我的国际象棋复盘</title>
+<title>鎴戠殑鍥介檯璞℃澶嶇洏</title>
 <style>
 :root{color-scheme:light;--paper:#f5f4ef;--ink:#202c28;--muted:#66746b;--green:#235c45;--soft:#e4eee6;--line:#d9dfd6}
 *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}button,input,select{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button,input,select{border:1px solid var(--line);border-radius:7px;background:white;color:var(--ink);min-height:42px}button{padding:7px 13px}button:hover:not(:disabled){background:var(--soft)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #dbaa3b;outline-offset:3px}a{color:var(--green)}[hidden]{display:none!important}
@@ -19,45 +19,45 @@
 </style>
 </head>
 <body>
-<a class="skip" href="#reader">跳到当前复盘</a>
+<a class="skip" href="#reader">璺冲埌褰撳墠澶嶇洏</a>
 <header class="masthead" id="top">
- <div class="eyebrow">CHESS / 我的复盘档案</div>
- <div class="hero"><div><h1>每一盘，都留下一点进步。</h1><p class="intro">按日期找回你的棋局，在棋盘上重走关键一步。之后贴入新的棋谱，复盘会继续收进这里。</p></div>
- <div class="stats" aria-label="档案统计"><div class="stat"><strong id="total-games">0</strong><span>盘棋局</span></div><div class="stat"><strong id="total-days">0</strong><span>个对局日</span></div><div class="stat"><strong id="total-lessons">0</strong><span>处复盘重点</span></div></div></div>
+ <div class="eyebrow">CHESS / 鎴戠殑澶嶇洏妗ｆ 路 <a href="progress.html">杩涘害</a></div>
+ <div class="hero"><div><h1>姣忎竴鐩橈紝閮界暀涓嬩竴鐐硅繘姝ャ€?/h1><p class="intro">鎸夋棩鏈熸壘鍥炰綘鐨勬灞€锛屽湪妫嬬洏涓婇噸璧板叧閿竴姝ャ€備箣鍚庤创鍏ユ柊鐨勬璋憋紝澶嶇洏浼氱户缁敹杩涜繖閲屻€?/p></div>
+ <div class="stats" aria-label="妗ｆ缁熻"><div class="stat"><strong id="total-games">0</strong><span>鐩樻灞€</span></div><div class="stat"><strong id="total-days">0</strong><span>涓灞€鏃?/span></div><div class="stat"><strong id="total-lessons">0</strong><span>澶勫鐩橀噸鐐?/span></div></div></div>
 </header>
 <main class="shell">
- <aside class="sidebar" aria-label="复盘目录"><h2>我的棋局</h2>
-  <div class="filters"><label>搜索日期或对手<input id="search" type="search" placeholder="输入对手名称或日期" autocomplete="off"></label><label>我的执子<select id="side"><option value="all">全部</option><option value="white">执白</option><option value="black">执黑</option></select></label></div>
+ <aside class="sidebar" aria-label="澶嶇洏鐩綍"><h2>鎴戠殑妫嬪眬</h2>
+  <div class="filters"><label>鎼滅储鏃ユ湡鎴栧鎵?input id="search" type="search" placeholder="杈撳叆瀵规墜鍚嶇О鎴栨棩鏈? autocomplete="off"></label><label>鎴戠殑鎵у瓙<select id="side"><option value="all">鍏ㄩ儴</option><option value="white">鎵х櫧</option><option value="black">鎵ч粦</option></select></label></div>
   <p id="count" role="status" aria-live="polite"></p><div id="days" class="days"></div>
-  <div class="no-results" id="empty" hidden>没有匹配的棋局。<br><button id="clear">清除筛选</button></div>
-  <p class="sidebar-note">按对局本地日期归档，最新在前。<br>下次把棋谱贴到聊天里即可；更新后，刷新这个网页查看。</p>
+  <div class="no-results" id="empty" hidden>娌℃湁鍖归厤鐨勬灞€銆?br><button id="clear">娓呴櫎绛涢€?/button></div>
+  <p class="sidebar-note">鎸夊灞€鏈湴鏃ユ湡褰掓。锛屾渶鏂板湪鍓嶃€?br>涓嬫鎶婃璋辫创鍒拌亰澶╅噷鍗冲彲锛涙洿鏂板悗锛屽埛鏂拌繖涓綉椤垫煡鐪嬨€?/p>
  </aside>
- <section class="reader" id="reader" aria-label="当前棋局复盘">
-  <div class="reader-bar"><div><h2 id="selected-title"></h2><p id="selected-detail" aria-live="polite"></p></div><div class="reader-actions"><button id="prev-game" aria-label="上一盘棋局">← 上一盘</button><button id="next-game" aria-label="下一盘棋局">下一盘 →</button><button id="download-review">下载本盘 HTML</button></div></div>
-  <iframe id="review-frame" title="互动棋局复盘"></iframe>
+ <section class="reader" id="reader" aria-label="褰撳墠妫嬪眬澶嶇洏">
+  <div class="reader-bar"><div><h2 id="selected-title"></h2><p id="selected-detail" aria-live="polite"></p></div><div class="reader-actions"><button id="prev-game" aria-label="涓婁竴鐩樻灞€">鈫?涓婁竴鐩?/button><button id="next-game" aria-label="涓嬩竴鐩樻灞€">涓嬩竴鐩?鈫?/button><button id="download-review">涓嬭浇鏈洏 HTML</button></div></div>
+  <iframe id="review-frame" title="浜掑姩妫嬪眬澶嶇洏"></iframe>
  </section>
 </main>
-<footer class="bottom">所有棋谱与互动复盘都包含在这个文件里，可离线打开。个人笔记保存在当前浏览器，请定期在每盘复盘中导出。</footer>
-<button class="to-top" id="to-top" hidden>↑ 返回棋局目录</button>
-<noscript>请启用浏览器 JavaScript，以显示棋局目录与互动棋盘。</noscript>
+<footer class="bottom">鎵€鏈夋璋变笌浜掑姩澶嶇洏閮藉寘鍚湪杩欎釜鏂囦欢閲岋紝鍙绾挎墦寮€銆備釜浜虹瑪璁颁繚瀛樺湪褰撳墠娴忚鍣紝璇峰畾鏈熷湪姣忕洏澶嶇洏涓鍑恒€?/footer>
+<button class="to-top" id="to-top" hidden>鈫?杩斿洖妫嬪眬鐩綍</button>
+<noscript>璇峰惎鐢ㄦ祻瑙堝櫒 JavaScript锛屼互鏄剧ず妫嬪眬鐩綍涓庝簰鍔ㄦ鐩樸€?/noscript>
 <script id="chess-library-data" type="application/json">/*__LIBRARY_DATA__*/</script>
 <script>
 const library=JSON.parse(document.getElementById('chess-library-data').textContent);
 const games=library.games,$=id=>document.getElementById(id),frame=$('review-frame');
 let selected=null,observer=null,resizePending=false;
-const sideLabel=game=>game.side==='white'?'我执白':'我执黑';
+const sideLabel=game=>game.side==='white'?'鎴戞墽鐧?:'鎴戞墽榛?;
 const textNode=(tag,text,cls)=>{const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node};
 $('total-games').textContent=games.length;
 $('total-days').textContent=new Set(games.map(game=>game.date)).size;
 $('total-lessons').textContent=games.reduce((sum,game)=>sum+game.lessons,0);
 function filtered(){const query=$('search').value.trim().toLowerCase(),side=$('side').value;return games.filter(game=>(side==='all'||game.side===side)&&(!query||[game.date,game.opponent,game.user].join(' ').toLowerCase().includes(query)))}
 function drawList(){
- const visible=filtered();$('days').replaceChildren();$('count').textContent=visible.length===games.length?'全部 '+games.length+' 盘 · 最新在前':'找到 '+visible.length+' / '+games.length+' 盘';$('empty').hidden=visible.length>0;
+ const visible=filtered();$('days').replaceChildren();$('count').textContent=visible.length===games.length?'鍏ㄩ儴 '+games.length+' 鐩?路 鏈€鏂板湪鍓?:'鎵惧埌 '+visible.length+' / '+games.length+' 鐩?;$('empty').hidden=visible.length>0;
  let currentDate='',section;
  for(const game of visible){
   if(game.date!==currentDate){currentDate=game.date;section=document.createElement('section');section.className='day';section.append(textNode('h3',game.date));$('days').append(section)}
   const button=document.createElement('button');button.className='game';button.dataset.game=game.id;button.setAttribute('aria-current',String(selected?.id===game.id));
-  button.append(textNode('span',game.opponent,'opponent'),textNode('span',sideLabel(game)+' · '+game.lessons+' 个重点','game-meta'),textNode('span',game.result,'game-result'));
+  button.append(textNode('span',game.opponent,'opponent'),textNode('span',sideLabel(game)+' 路 '+game.lessons+' 涓噸鐐?,'game-meta'),textNode('span',game.result,'game-result'));
   button.addEventListener('click',()=>selectGame(game.id,true));section.append(button);
  }
  const index=selected?visible.findIndex(game=>game.id===selected.id):-1;
@@ -76,9 +76,9 @@ frame.addEventListener('load',()=>{
 function selectGame(id,scroll=false){
  const game=games.find(item=>item.id===id)||games[0];if(!game)return;
  const changed=selected?.id!==game.id;selected=game;
- $('selected-title').textContent=game.date+' · 对阵 '+game.opponent;
- $('selected-detail').textContent=sideLabel(game)+' · '+game.lessons+' 个复盘重点 · 完整互动复盘';
- if(changed){observer?.disconnect();frame.title=game.date+' 对阵 '+game.opponent+' 的互动复盘';frame.style.height='1000px';frame.srcdoc=game.html}
+ $('selected-title').textContent=game.date+' 路 瀵归樀 '+game.opponent;
+ $('selected-detail').textContent=sideLabel(game)+' 路 '+game.lessons+' 涓鐩橀噸鐐?路 瀹屾暣浜掑姩澶嶇洏';
+ if(changed){observer?.disconnect();frame.title=game.date+' 瀵归樀 '+game.opponent+' 鐨勪簰鍔ㄥ鐩?;frame.style.height='1000px';if(game.html){frame.removeAttribute('src');frame.srcdoc=game.html}else{frame.removeAttribute('srcdoc');frame.src=game.file}}
  const hash='#game='+encodeURIComponent(game.id);if(location.hash!==hash){try{history.replaceState(null,'',hash)}catch{location.hash=hash}}
  drawList();if(scroll)$('reader').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -87,7 +87,7 @@ function applyFilter(){const visible=filtered();if(visible.length&&!visible.some
 $('search').addEventListener('input',applyFilter);$('side').addEventListener('change',applyFilter);
 $('clear').onclick=()=>{$('search').value='';$('side').value='all';drawList();$('search').focus()};
 for(const [id,delta] of [['prev-game',-1],['next-game',1]])$(id).onclick=()=>{const visible=filtered(),index=visible.findIndex(game=>game.id===selected?.id),next=visible[index+delta];if(next)selectGame(next.id,true)};
-$('download-review').onclick=()=>{if(!selected)return;const url=URL.createObjectURL(new Blob([selected.html],{type:'text/html;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download=selected.id+'.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)};
+$('download-review').onclick=()=>{if(!selected)return;const save=text=>{if(window.ChessApp&&ChessApp.download){const btn=$('download-review'),old=btn.textContent;if(ChessApp.download(selected.id+'.html',text)){btn.textContent='鉁?宸蹭繚瀛?;btn.disabled=true;setTimeout(()=>{btn.textContent=old;btn.disabled=false},2500)}return}const file=new File([text],selected.id+'.html',{type:'text/html;charset=utf-8'});if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(()=>{});return}const url=URL.createObjectURL(new Blob([text],{type:'text/html;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download=selected.id+'.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)};if(selected.html){save(selected.html)}else{fetch(selected.file).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(save).catch(()=>{})}};
 window.addEventListener('hashchange',()=>selectGame(idFromHash()));
 window.addEventListener('resize',sizeFrame);
 window.addEventListener('scroll',()=>{$('to-top').hidden=window.scrollY<650},{passive:true});

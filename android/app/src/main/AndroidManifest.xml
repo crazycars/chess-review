@@ -2,14 +2,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
         android:name=".ChessApp"
-        android:label="@string/app_name"
+        android:label="${appLabel}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:allowBackup="true"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:usesCleartextTraffic="${allowCleartext}"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:theme="@style/Theme.ChessReview">
+
 
         <activity
             android:name=".MainActivity"
@@ -26,7 +34,13 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".OnboardingActivity" android:exported="false" />
         <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".LegalActivity" android:exported="false" />
+        <activity android:name=".ImportActivity" android:exported="false" />
+        <activity android:name=".DataActivity" android:exported="false" />
+        <service android:name=".tasks.ReviewService" android:exported="false"
+            android:foregroundServiceType="dataSync" android:stopWithTask="false" />
 
         <activity
             android:name=".ReviewActivity"

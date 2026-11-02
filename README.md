@@ -100,10 +100,15 @@ pip install chess
 - `references/`：运行说明与复盘数据格式。
 - `examples/`：两个虚构的教学样例，用来检查模板。
 
+## 隐私与分发
+
+- [隐私政策](docs/privacy.md)：App 不运营自有服务器；棋谱摘要只发往你配置的 AI 服务商；API Key 加密保存在本机。
+- [分发与 GPL 策略](docs/DISTRIBUTION.md)：个人侧载 vs 公开上架时的许可证义务与源码提供方式。
+
 ## 许可证
 
 装好这个包就可以直接用，不需要再单独下载任何东西。
 
-本项目自有的脚本、网页模板、文档和示例采用 [PolyForm Noncommercial 1.0.0](LICENSE)：任何人都可以免费使用、修改和分享，但**仅限非商业用途**（个人学习、爱好、教学、学校、非营利机构等）。商业用途请先联系 Mission Nine Lab Inc.（[info@mission9lab.com](mailto:info@mission9lab.com)）获得书面授权。
+本项目自有的脚本、网页模板、文档、示例以及 Android / iOS 应用源码采用 [GNU GPLv3](LICENSE)（© Mission Nine Lab Inc.）：可以自由使用、修改和再分发，但分发二进制时须按 GPLv3 **提供对应完整源码**。说明见 [docs/SOURCE_OFFER.md](docs/SOURCE_OFFER.md) 与 [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md)。
 
-包里内置的 Stockfish 引擎、自动安装的 python-chess 以及棋子图形是第三方作品，保留它们各自的许可证，不受上述非商业限制。详见 [第三方说明](skills/chess-review-open/NOTICE.md)。
+包里内置的 Stockfish 引擎、python-chess 以及棋子图形是第三方作品，保留各自许可证（同为 GPL 系）。详见 [第三方说明](skills/chess-review-open/NOTICE.md)。源码相关请求：info@mission9lab.com。

@@ -14,28 +14,33 @@ object Prefs {
 
     private lateinit var prefs: SharedPreferences
 
-    fun init(context: Context) {
+    @Synchronized fun init(context: Context) {
+        if (::prefs.isInitialized) return
         prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        SecureStore.init(context)
     }
 
     var baseUrl: String
         get() = prefs.getString("base_url", DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL
         set(value) = prefs.edit().putString("base_url", value).apply()
 
+    /** Stored in Android Keystore-backed EncryptedSharedPreferences (not plaintext prefs). */
     var apiKey: String
-        get() = prefs.getString("api_key", "") ?: ""
-        set(value) = prefs.edit().putString("api_key", value).apply()
+        get() = SecureStore.apiKey
+        set(value) {
+            SecureStore.apiKey = value
+        }
 
     var model: String
         get() = prefs.getString("model", DEFAULT_MODEL) ?: DEFAULT_MODEL
         set(value) = prefs.edit().putString("model", value).apply()
 
     var screenMs: Long
-        get() = prefs.getString("screen_ms", null)?.toLongOrNull() ?: DEFAULT_SCREEN_MS
+        get() = (prefs.getString("screen_ms", null)?.toLongOrNull() ?: DEFAULT_SCREEN_MS).coerceIn(50, 2000)
         set(value) = prefs.edit().putString("screen_ms", value.toString()).apply()
 
     var refineMs: Long
-        get() = prefs.getString("refine_ms", null)?.toLongOrNull() ?: DEFAULT_REFINE_MS
+        get() = (prefs.getString("refine_ms", null)?.toLongOrNull() ?: DEFAULT_REFINE_MS).coerceIn(100, 10000)
         set(value) = prefs.edit().putString("refine_ms", value.toString()).apply()
 
     var deepThink: Boolean
@@ -46,6 +51,45 @@ object Prefs {
     var language: String
         get() = prefs.getString("language", "system") ?: "system"
         set(value) = prefs.edit().putString("language", value).apply()
+
+    /** First-run onboarding completed (or skipped). */
+    var onboardingDone: Boolean
+        get() = prefs.getBoolean("onboarding_done", false)
+        set(value) = prefs.edit().putBoolean("onboarding_done", value).apply()
+
+    /** User acknowledged that PGN/prompts leave the device to their chosen LLM host. */
+    var privacyAck: Boolean
+        get() = prefs.getBoolean("privacy_ack", false)
+        set(value) = prefs.edit().putBoolean("privacy_ack", value).apply()
+
+    /**
+     * When true, coaching uses BuildConfig.HOSTED_COACH_URL with the device install id
+     * as bearer (quota enforced server-side). When false, uses baseUrl + user API key (BYO).
+     */
+    var useHostedCoach: Boolean
+        get() = prefs.getBoolean("use_hosted_coach", false)
+        set(value) = prefs.edit().putBoolean("use_hosted_coach", value).apply()
+
+    /**
+     * Prefer deterministic engine-only review (skip LLM even if configured).
+     * Default true for store strategy A: local engine primary, cloud AI optional BYOK.
+     */
+    var forceFallbackCoach: Boolean
+        get() = prefs.getBoolean("force_fallback_coach", true)
+        set(value) = prefs.edit().putBoolean("force_fallback_coach", value).apply()
+
+    var lichessUsername: String
+        get() = prefs.getString("lichess_username", "") ?: ""
+        set(value) = prefs.edit().putString("lichess_username", value).apply()
+
+    var chessComUsername: String
+        get() = prefs.getString("chesscom_username", "") ?: ""
+        set(value) = prefs.edit().putString("chesscom_username", value).apply()
+
+    fun hasApiKey(): Boolean = apiKey.isNotBlank()
+
+    /** Coaching is available via hosted proxy, BYO key, or offline fallback. */
+    fun canStartReview(): Boolean = privacyAck || forceFallbackCoach
 
     /** Resolve "system" against the device locale; unsupported locales fall back to English. */
     fun resolveLanguage(context: Context): String {
@@ -68,4 +112,5 @@ object Prefs {
             AppCompatDelegate.setApplicationLocales(locales)
         }
     }
+
 }

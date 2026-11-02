@@ -1,0 +1,7 @@
+# Safe build defaults. Copy to gradle.properties (not tracked).
+# Release requires a private signing configuration via android/release.ps1.
+# There is no debug signing fallback and no Sentry SDK/DSN in this distribution.
+org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8
+android.useAndroidX=true
+android.nonTransitiveRClass=true
+kotlin.code.style=official

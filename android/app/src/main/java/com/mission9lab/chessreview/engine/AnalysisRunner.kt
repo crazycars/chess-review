@@ -18,7 +18,7 @@ object AnalysisRunner {
         val raw: Long = when {
             mate != null && mate > 0 -> MATE_SENTINEL - (mate - 1)
             mate != null && mate < 0 -> -MATE_SENTINEL - (mate + 1)
-            mate != null -> 0L
+            mate != null -> -MATE_SENTINEL // mate 0: side to move has already been checkmated
             else -> cp?.toLong() ?: 0L
         }
         // Engine scores are side-to-move POV; convert like python-chess Score.pov(color).
@@ -36,7 +36,8 @@ object AnalysisRunner {
         val states = positions.getJSONArray("states")
         val plies = positions.getInt("plies")
         val userIsWhite = userColor == "white"
-        val total = (plies + 1) + 2 * REFINE_COUNT
+        val userMoves = (0 until plies).count { states.getJSONObject(it).getString("color") == userColor }
+        val total = (plies + 1) + 2 * minOf(REFINE_COUNT, userMoves)
         var done = 0
 
         data class E(val cp: Int?, val mate: Int?, val depth: Int?, val pv: List<String>, val rank: Long)
@@ -100,17 +101,31 @@ object AnalysisRunner {
             onProgress(++done, total)
         }
 
-        return JSONObject()
+        val analysis = JSONObject()
             .put("engine", engine.engineName)
             .put("perspective", userColor)
+            .put("score_pov", "side_to_move")
             .put("screen_seconds", screenMs / 1000.0)
             .put("refine_seconds", refineMs / 1000.0)
             .put(
                 "note",
-                "Scores are from the requested player perspective. rank_score uses an internal mate sentinel; never display it as pawn evaluation. Candidate ranking is not a coaching verdict."
+                "Scores are from the requested player perspective. rank_score uses an internal mate sentinel; never display it as pawn evaluation. Candidate ranking is not a coaching verdict. classification/accuracy are product heuristics, not Chess.com-identical."
             )
             .put("headers", positions.getJSONObject("headers"))
             .put("rows", rows)
             .put("refined_plies", refinedPlies)
+
+        val headers = positions.getJSONObject("headers")
+        val bookPlies = LinkedHashSet<Int>()
+        if (headers.optString("ECO").isNotBlank() || headers.optString("Opening").isNotBlank()) {
+            for (i in 0 until rows.length()) {
+                val row = rows.getJSONObject(i)
+                if (row.optBoolean("is_user") && row.optInt("ply") < 8) {
+                    bookPlies.add(row.getInt("ply"))
+                }
+            }
+        }
+        Classify.annotate(analysis, bookPlies)
+        return analysis
     }
 }

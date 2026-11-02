@@ -1,0 +1,27 @@
+{
+  "note": "Compact ECO prefixes (UCI). Extend as needed; longest match wins.",
+  "by_uci": {
+    "e2e4": {"eco": "B00", "name": "King's Pawn"},
+    "e2e4 e7e5": {"eco": "C20", "name": "Open Game"},
+    "e2e4 e7e5 g1f3": {"eco": "C40", "name": "King's Knight Opening"},
+    "e2e4 e7e5 g1f3 b8c6": {"eco": "C44", "name": "King's Knight · Nc6"},
+    "e2e4 e7e5 g1f3 b8c6 f1b5": {"eco": "C60", "name": "Ruy Lopez"},
+    "e2e4 e7e5 g1f3 b8c6 f1c4": {"eco": "C50", "name": "Italian Game"},
+    "e2e4 c7c5": {"eco": "B20", "name": "Sicilian Defence"},
+    "e2e4 c7c5 g1f3": {"eco": "B27", "name": "Sicilian · Nf3"},
+    "e2e4 c7c5 g1f3 d7d6": {"eco": "B50", "name": "Sicilian · d6"},
+    "e2e4 c7c5 g1f3 d7d6 d2d4": {"eco": "B53", "name": "Sicilian · Open"},
+    "e2e4 e7e6": {"eco": "C00", "name": "French Defence"},
+    "e2e4 c7c6": {"eco": "B10", "name": "Caro-Kann Defence"},
+    "e2e4 g8f6": {"eco": "B00", "name": "Alekhine Defence"},
+    "d2d4": {"eco": "A40", "name": "Queen's Pawn"},
+    "d2d4 d7d5": {"eco": "D00", "name": "Queen's Pawn Game"},
+    "d2d4 d7d5 c2c4": {"eco": "D06", "name": "Queen's Gambit"},
+    "d2d4 g8f6": {"eco": "A45", "name": "Indian Defence"},
+    "d2d4 g8f6 c2c4": {"eco": "A50", "name": "Indian · c4"},
+    "d2d4 g8f6 c2c4 e7e6": {"eco": "E00", "name": "Indian · e6"},
+    "d2d4 g8f6 c2c4 g7g6": {"eco": "E60", "name": "King's Indian"},
+    "c2c4": {"eco": "A10", "name": "English Opening"},
+    "g1f3": {"eco": "A04", "name": "Réti Opening"}
+  }
+}

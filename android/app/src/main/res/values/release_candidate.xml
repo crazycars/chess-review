@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="task_storage_error">无法保存复盘进度，请检查可用存储空间后重试。已有棋局仍可从档案打开。</string>
+    <string name="review_channel">复盘任务</string>
+    <string name="review_background">正在复盘，可切换应用；完成后请返回查看。</string>
+    <string name="pause_review">暂停复盘</string>
+    <string name="resume_review">继续未完成的复盘</string>
+    <string name="pause_before_settings">请先暂停复盘，再修改设置。</string>
+    <string name="input_unavailable">正在复盘或棋谱过大，请暂停任务并检查棋谱。</string>
+    <string name="pgn_limit">请导入一盘有效棋谱：不超过 256K 字符、600 半回合。</string>
+    <string name="replace_task">有未完成的复盘。开始新任务将替换它；已有归档不会删除。</string>
+    <string name="task_paused">复盘已暂停或被系统中断。点击继续可复用已完成的分析；若 AI 请求曾中断，重新生成可能产生新的 API 费用。</string>
+    <string name="task_timeout">本次任务已达到时限并暂停。请检查网络或降低引擎时长后继续。</string>
+    <string name="task_failed">未能完成复盘。请检查棋谱、可用存储和 API 设置后重试；可在设置中导出诊断。</string>
+    <string name="task_complete">AI 复盘已保存，可打开归档查看。</string>
+    <string name="task_engine_only">已保存仅引擎复盘。本次未使用云端 AI 讲解。</string>
+    <string name="endpoint_invalid">请填写有效的 HTTPS API 地址和模型名，地址中不要包含密钥、账号或查询参数。</string>
+    <string name="api_auth_error">认证失败，请检查 Key 与模型权限。</string>
+    <string name="api_quota_error">服务限流或额度不足，请到服务商处检查。</string>
+    <string name="api_network_error">网络或接口异常，请检查地址、模型和服务商状态。</string>
+    <string name="data_title">数据与问题反馈</string>
+    <string name="data_body">诊断只包含版本、系统版本、耗时和错误代码，不包含密钥、棋谱、玩家名称或 AI 内容；由你选择保存位置并自行发送。归档备份包含棋谱、复盘和 AI 过程，可能含个人信息；旧版笔记需先打开对应复盘才能纳入备份。本应用不自动上传诊断。</string>
+    <string name="export_diagnostics">导出诊断（不含棋谱和密钥）</string>
+    <string name="export_archive">导出全部复盘与棋谱</string>
+    <string name="erase_local_reviews">删除本地复盘与笔记</string>
+    <string name="erase_confirm">将删除全部本地复盘、棋谱、笔记、任务及诊断记录，无法撤销。请先导出备份。API Key 保留。</string>
+    <string name="remove_api_key">删除本机 API Key</string>
+    <string name="remove_key_confirm">删除加密保存的 API Key？之后需要重新填写。</string>
+    <string name="data_success">操作完成</string>
+    <string name="data_failure">操作未完成，请检查存储权限和可用空间后重试。</string>
+    <string name="review_reload">页面进程已结束，请重新打开复盘；已保存的内容仍在。</string>
+    <string name="revoke_cloud">撤回云端授权并切换为本地引擎</string>
+    <string name="import_privacy">此操作将把输入的用户名发送到所选的 Lichess 或 Chess.com，以查询公开棋谱。是否继续？</string>
+    <string name="task_paused_local">复盘已暂停或被系统中断。点击继续可复用已完成的分析。</string>
+    <string name="task_timeout_local">本次任务已达到时限并暂停。降低引擎时长后可继续。</string>
+    <string name="task_failed_local">未能完成复盘。请检查棋谱和可用存储后重试；可在设置中导出诊断。</string>
+    <string name="task_engine_only_local">复盘已保存，可打开归档查看。</string>
+    <string name="data_body_local">诊断只包含版本、系统版本、耗时和错误代码，不包含棋谱、玩家名称或过程记录；由你选择保存位置并自行发送。归档备份包含棋谱、复盘和过程记录，可能含个人信息；旧版笔记需先打开相应复盘才能纳入备份。本应用不自动上传诊断。</string>
+    <string name="export_diagnostics_local">导出诊断（不含棋谱）</string>
+    <string name="erase_confirm_local">将删除全部本地复盘、棋谱、笔记、任务及诊断记录，无法撤销。请先导出备份。</string>
+</resources>

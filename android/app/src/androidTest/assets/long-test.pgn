@@ -1,0 +1,9 @@
+[Event "Deterministic 120-ply stability fixture"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "SyntheticWhite"]
+[Black "SyntheticBlack"]
+[Result "*"]
+
+1. Na3 e6 2. Nf3 d5 3. b3 a6 4. h4 Bc5 5. Ng5 h6 6. e3 Bxe3 7. Qe2 Bxf2+ 8. Kxf2 h5 9. c4 Qe7 10. b4 Ra7 11. Qd1 Rh6 12. Kg1 Qd6 13. Qg4 Rf6 14. d4 Nc6 15. Be3 Nb8 16. Bc1 Rf4 17. Bd2 Rxf1+ 18. Rxf1 Qc5 19. Nh3 hxg4 20. Rd1 Nc6 21. Rh2 Qb5 22. Bf4 g5 23. Nc2 a5 24. Re1 Nce7 25. Be5 Kd7 26. Na1 dxc4 27. Bd6 Qa6 28. a3 e5 29. Rh1 e4 30. Bxc7 c3 31. Kh2 gxh3 32. Bg3 hxg2 33. Rhg1 Nh6 34. bxa5 b5 35. Kxg2 Ng6 36. Rxe4 Qxa5 37. Ree1 Nf8 38. Kf2 Ng6 39. Kg2 Qxa3 40. Kf3 Rb7 41. Ke2 Rc7 42. Rb1 Nf8 43. Rgd1 Qa2+ 44. Ke3 Qb3 45. Be5 Qe6 46. Ke4 Qf6 47. Rxb5 Qg7 48. Bg3 Ra7 49. Bb8 Bb7+ 50. Ke3 Ng8 51. Be5 Qh7 52. Rh1 c2 53. Rd5+ Ke6 54. Rd6+ Kf5 55. h5 Nf6 56. Ra6 Qg7 57. Rc1 Bc8 58. Ke2 Ng4 59. Rb1 Nf2 60. Ra2 Ra3 *

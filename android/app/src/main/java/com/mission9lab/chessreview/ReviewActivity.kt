@@ -11,6 +11,11 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebSettings
+import android.view.ViewGroup
+import android.util.AtomicFile
+import java.security.MessageDigest
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -73,12 +78,39 @@ class ReviewActivity : AppCompatActivity() {
 
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true // review notes use localStorage
+        webView.settings.allowFileAccess = false
+        webView.settings.allowContentAccess = false
+        webView.settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         // blob: <a download> clicks are silently dropped by WebView; expose a native saver
         // to the pages so their download buttons work inside the app.
         webView.addJavascriptInterface(WebSaver(), "ChessApp")
         webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) {
+                // Old generated pages use the same origin and note-key prefix. Copy their
+                // existing notes as well, without importing cookies or unrelated WebView data.
+                view.evaluateJavascript("""
+                    (function(){try{for(var i=0;i<localStorage.length;i++){
+                      var k=localStorage.key(i);if(k&&k.indexOf('chess-review-')===0)
+                        ChessApp.saveNote(k,localStorage.getItem(k)||'');
+                    }}catch(e){}})();
+                """.trimIndent(), null)
+            }
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                request.url.scheme != "https" || request.url.host != "appassets.androidplatform.net"
+
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                loader.shouldInterceptRequest(request.url)
+                loader.shouldInterceptRequest(request.url) ?: WebResourceResponse(
+                    "text/plain", "utf-8", 404, "Not found", emptyMap(), "".byteInputStream(),
+                )
+
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                (view.parent as? ViewGroup)?.removeView(view)
+                view.destroy()
+                Toast.makeText(this@ReviewActivity, R.string.review_reload, Toast.LENGTH_LONG).show()
+                finish()
+                return true
+            }
         }
         webView.loadUrl("https://appassets.androidplatform.net/chess-reviews/index.html")
     }
@@ -87,6 +119,27 @@ class ReviewActivity : AppCompatActivity() {
      *  Returns synchronously so the page can show feedback on the button itself — toasts
      *  alone are unreliable (ColorOS suppresses them without notification permission). */
     private inner class WebSaver {
+        private fun noteFile(key: String): File {
+            require(key.length <= 512)
+            val name = MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
+            return File(filesDir, "notes/$name.txt")
+        }
+        @JavascriptInterface
+        fun loadNote(key: String): String = runCatching {
+            val file = noteFile(key)
+            if (file.isFile) file.readText() else ""
+        }.getOrDefault("")
+        @JavascriptInterface
+        fun saveNote(key: String, value: String): Boolean = runCatching {
+            require(value.length <= 100000)
+            val file = noteFile(key)
+            file.parentFile?.mkdirs()
+            val atomic = AtomicFile(file)
+            val out = atomic.startWrite()
+            try { out.write(value.toByteArray(Charsets.UTF_8)); atomic.finishWrite(out) }
+            catch (e: Exception) { atomic.failWrite(out); throw e }
+        }.isSuccess
+
         @JavascriptInterface
         fun download(name: String, content: String): Boolean {
             val ok = runCatching { saveToDownloads(name, content) }.isSuccess
@@ -103,6 +156,7 @@ class ReviewActivity : AppCompatActivity() {
     }
 
     private fun saveToDownloads(name: String, content: String) {
+        require(name.isNotBlank() && content.length <= 16 * 1024 * 1024)
         val safe = name.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(120)
         val bytes = content.toByteArray(Charsets.UTF_8)
         if (Build.VERSION.SDK_INT >= 29) {
@@ -113,8 +167,10 @@ class ReviewActivity : AppCompatActivity() {
             }
             val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                 ?: throw IOException("MediaStore insert failed")
-            contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
-                ?: throw IOException("MediaStore stream failed")
+            try {
+                contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                    ?: throw IOException("MediaStore stream failed")
+            } catch (e: Exception) { contentResolver.delete(uri, null, null); throw e }
         } else {
             val dir = File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "ChessReview")
             dir.mkdirs()
@@ -210,8 +266,9 @@ class ReviewActivity : AppCompatActivity() {
         view.addView(tv)
         val pad = (resources.displayMetrics.density * 16).toInt()
         view.setPadding(pad, pad, pad, pad)
+        val logTitle = if (BuildConfig.LLM_COACH_ENABLED) R.string.ai_log_title else R.string.ai_log_title_local
         AlertDialog.Builder(this)
-            .setTitle(getString(R.string.ai_log_title, file.name))
+            .setTitle(getString(logTitle, file.name))
             .setView(view)
             .setPositiveButton(android.R.string.ok, null)
             .setNeutralButton(R.string.share) { _, _ ->
@@ -227,7 +284,8 @@ class ReviewActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         if (::webView.isInitialized) {
-            webView.apply { loadUrl("about:blank"); destroy() }
+            (webView.parent as? ViewGroup)?.removeView(webView)
+            webView.apply { stopLoading(); removeJavascriptInterface("ChessApp"); destroy() }
         }
         super.onDestroy()
     }

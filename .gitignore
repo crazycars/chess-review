@@ -8,3 +8,8 @@ chess-reviews/
 .DS_Store
 engine-cache/
 .zcode/
+*.p12
+*.jks
+*.keystore
+signing.json
+artifacts/

@@ -14,6 +14,7 @@ from pathlib import Path
 import chess_common
 import build_review
 import build_library
+import fallback_review
 
 
 def _clean_pgn_text(text):
@@ -26,6 +27,8 @@ def _clean_pgn_text(text):
 
 def prepare(pgn_text, out_dir, game_index=None):
     """Validate one PGN and write normalized.pgn + positions.json (mirrors prepare_game.py)."""
+    if len(pgn_text) > 256 * 1024:
+        raise ValueError('PGN exceeds 256K characters')
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     tmp = out / 'input.pgn'
@@ -34,6 +37,8 @@ def prepare(pgn_text, out_dir, game_index=None):
         game, boards, moves, pgn = chess_common.load_game(str(tmp), game_index)
     except Exception as error:
         raise ValueError('棋谱校验失败：%s' % error) from error
+    if not 1 <= len(moves) <= 600:
+        raise ValueError('Expected one game with 1 to 600 plies')
     (out / 'normalized.pgn').write_text(pgn, encoding='utf-8')
     states = [chess_common.snapshot(boards[0])]
     for i, move in enumerate(moves):
@@ -172,7 +177,7 @@ Rules:
 - Do your internal reasoning in English as well.
 - Names, ratings, clock and URL come from the PGN; do not fill them in.
 
-Output schema (review.json): {"archive_date", "timezone", "user_color", "language", "intro", "overview":[], "strengths":[], "training":[{"title","text"}], "notes_prompt", "review_guide", "ending", "provenance", "date_note", "lessons":[{"ply", "tag", "title", "summary", "why", "fix", "habit", "hint", "actual_plies", "better":[], "positive", "assert_mate", "accepted_moves":[]}]}'''
+Follow the typed JSON example supplied below. Every lesson requires a non-empty fix string and actual_plies must be a positive integer count, never an array of ply indices.'''
 
 SYSTEM_PROMPT_JA = '''あなたはアマチュア棋士の対局後に、インタラクティブなレビューデータを作成するチェスコーチです。
 コードフェンスも解説も付けず、JSON オブジェクトだけを出力してください。
@@ -189,7 +194,32 @@ SYSTEM_PROMPT_JA = '''あなたはアマチュア棋士の対局後に、イン�
 - 内部の推論（reasoning）も日本語で行ってください。
 - 名前・レーティング・持ち時間・URL は PGN 由来。補って書かない。
 
-出力スキーマ（review.json）：{"archive_date", "timezone", "user_color", "language", "intro", "overview":[], "strengths":[], "training":[{"title","text"}], "notes_prompt", "review_guide", "ending", "provenance", "date_note", "lessons":[{"ply", "tag", "title", "summary", "why", "fix", "habit", "hint", "actual_plies", "better":[], "positive", "assert_mate", "accepted_moves":[]}]}'''
+下記の JSON 例の型を守ってください。fix は空でない文字列、actual_plies は正の整数（再生する半手数）であり、配列ではありません。'''
+
+
+def build_fallback_review_json(
+    positions_json_path,
+    analysis_json_path,
+    user_color,
+    archive_date,
+    timezone,
+    language='zh',
+    out_path=None,
+):
+    """Deterministic review.json when LLM coaching is unavailable."""
+    analysis = json.loads(Path(analysis_json_path).read_text(encoding='utf-8'))
+    positions = json.loads(Path(positions_json_path).read_text(encoding='utf-8'))
+    review = fallback_review.build_fallback_review(
+        analysis,
+        user_color,
+        archive_date,
+        timezone,
+        language,
+        positions=positions,
+    )
+    if out_path:
+        Path(out_path).write_text(json.dumps(review, ensure_ascii=False, indent=2), encoding='utf-8')
+    return json.dumps(review, ensure_ascii=False)
 
 
 def build_coach_prompt(positions_json_path, analysis_json_path, user_color, archive_date, timezone, language='zh'):
@@ -202,6 +232,38 @@ def build_coach_prompt(positions_json_path, analysis_json_path, user_color, arch
 
     prompts = {'zh': SYSTEM_PROMPT, 'en': SYSTEM_PROMPT_EN, 'ja': SYSTEM_PROMPT_JA}
     system = prompts.get(language, prompts['en'])
+    first_ply = next((r['ply'] for r in analysis.get('rows', []) if r.get('is_user')), 0)
+    row = next((r for r in analysis.get('rows', []) if r.get('ply') == first_ply), {})
+    before = row.get('before_refined') or row.get('before') or {}
+    demonstration = _pv_san(states[first_ply]['fen'], before.get('pv_uci', []), 1)
+    if not demonstration:
+        demonstration = _legal_sans(states[first_ply]['fen'])[:1]
+    schema_example = {
+        'archive_date': archive_date, 'timezone': timezone, 'user_color': user_color,
+        'language': language, 'intro': 'One-sentence game summary',
+        'overview': ['A factual paragraph, as a plain string'],
+        'strengths': ['One concrete strength, as a plain string'],
+        'training': [{'title': 'An actionable habit', 'text': 'How to practice it'}],
+        'notes_prompt': 'A reflection question', 'review_guide': 'How to use the review',
+        'ending': 'A readable sentence describing the verified ending, not a code such as win_mate',
+        'provenance': 'Which engine evidence supports this review',
+        'date_note': 'Distinguish the supplied archive date from the PGN game date',
+        'lessons': [{
+            'ply': first_ply, 'tag': 'Short label', 'title': 'Lesson title',
+            'summary': 'What matters here', 'why': 'Concrete reason with pieces and squares',
+            'fix': 'Explain the verified demonstration move, even for a positive lesson',
+            'habit': 'An actionable check next game', 'hint': 'A useful clue',
+            'actual_plies': 2, 'better': demonstration, 'positive': False,
+            'assert_mate': False, 'accepted_moves': [],
+        }],
+    }
+    system += '\n\nRequired JSON structure and value types:\n' + json.dumps(schema_example, ensure_ascii=False)
+    system += ('\nReplace all example coaching text with your own evidence-based text in the requested language. '
+               'Keep these exact field names and value types. overview and strengths are arrays of strings, '
+               'not objects. Every lesson requires tag/title/summary/why/fix/habit/hint as non-empty strings. '
+               'actual_plies is a positive integer COUNT (use 2), not a ply index or array. '
+               'better contains SAN strings, not objects. Short games may have fewer than four lessons. '
+               'Do not omit fix for good moves; explain why the demonstrated move is good.')
 
     lines = []
     if language != 'zh':

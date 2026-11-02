@@ -47,7 +47,8 @@
 - 所有文章字段是纯文本，由构建器转义。每个段落数组元素显示为一个段落。
 - `date_note`、`provenance` 和 `ending` 必须与实际证据一致。网页不默认声称已使用 Stockfish，也不会从 1-0 推断对手认输。
 - 不需要填写名字、等级分、用时或原对局 URL；这些从 PGN 获取。缺少的等级分不显示；URL 仅允许 HTTP(S)。不要为填满界面而编造数据。
-- **整盘回放旁注 `moveNotes` 由构建器生成**，不要也不必在 `review.json` 里让 LLM 输出全盘逐步讲解。构建时若提供 `analysis.json`（`--analysis`），用户方着法会附加「局面平稳 / 形势变差 / 值得重点看」类短尾，**从不展示**兵单位分数或内部 `rank_score`。重点课对应的那一手用 `tag · summary` 覆盖，并在网页上提供跳转到关键复盘。
+- **整盘回放旁注 `moveNotes` 由构建器生成**，不要也不必在 `review.json` 里让 LLM 输出全盘逐步讲解。构建时若提供 `analysis.json`（`--analysis`），用户方着法会附加确定性分级标签（`best` / `excellent` / `good` / `book` / `inaccuracy` / `mistake` / `blunder` / `miss`），**从不展示**内部 `rank_score`。`meta.accuracy` 为启发式准确率（0–100），与 Chess.com 非逐比特一致。重点课对应的那一手用 `tag · summary` 覆盖，并在网页上提供跳转到关键复盘。
+- 离线降级：`fallback_review.py` / `coaching_mode: "fallback"` 可在无 LLM 时由引擎 PV 生成最小可练 `review.json`。
 
 ## 文件冲突
 

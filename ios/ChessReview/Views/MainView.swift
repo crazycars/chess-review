@@ -47,10 +47,16 @@ struct MainView: View {
                         updateHeaderPreview(newValue)
                     }
 
-                Button("选择 .pgn 文件") {
-                    showFileImporter = true
+                HStack {
+                    Button("选择 .pgn 文件") {
+                        showFileImporter = true
+                    }
+                    .buttonStyle(.bordered)
+                    Button("试用示例棋局") {
+                        loadSamplePgn()
+                    }
+                    .buttonStyle(.borderless)
                 }
-                .buttonStyle(.bordered)
 
                 Text("这盘你执白还是执黑？")
                     .font(.subheadline)
@@ -126,7 +132,11 @@ struct MainView: View {
         }
         .onAppear {
             _ = AppPaths.reviewsDirectory
+            Prefs.ensureMigrated()
             updateHeaderPreview(pgnText)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .loadSamplePGN)) { _ in
+            loadSamplePgn()
         }
         .onOpenURL { url in
             // Opened via Files / AirDrop / document association (not Android ACTION_SEND).
@@ -135,6 +145,17 @@ struct MainView: View {
                 loadPGN(from: url)
             }
         }
+    }
+
+    private func loadSamplePgn() {
+        if let url = Bundle.main.url(forResource: "sample", withExtension: "pgn"),
+           let text = try? String(contentsOf: url, encoding: .utf8) {
+            pgnText = text
+            userColor = "white"
+            updateHeaderPreview(text)
+            return
+        }
+        alertMessage = "找不到示例棋局资源"
     }
 
     private func loadPGN(from url: URL) {
@@ -184,7 +205,11 @@ struct MainView: View {
             alertMessage = "请选择你执白还是执黑"
             return
         }
-        if Prefs.apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if !Prefs.privacyAck {
+            alertMessage = "请先完成隐私说明确认（重新打开 App 可见引导）"
+            return
+        }
+        if !Prefs.hasApiKey {
             statusText = "请先在设置里填写 API Key"
             path.append(AppRoute.settings)
             return

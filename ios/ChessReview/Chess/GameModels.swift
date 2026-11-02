@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// SPDX-License-Identifier: GPL-3.0
 import Foundation
 
 /// One ply snapshot matching Android / prepare_game.py `positions.json`.
@@ -52,10 +52,10 @@ public struct PositionsFile: Codable, Sendable, Equatable {
 
 public enum GameModels {
 
-    /// e.g. `"12. Nf3"` / `"12… e5"` (unicode ellipsis, matching python-chess style labels).
+    /// e.g. `"12. Nf3"` / `"12鈥?e5"` (unicode ellipsis, matching python-chess style labels).
     public static func label(board: Board, move: Move) -> String {
         let num = board.fullmoveNumber
-        let prefix = board.sideToMove.isWhite ? ". " : "… "
+        let prefix = board.sideToMove.isWhite ? ". " : "鈥?"
         return "\(num)\(prefix)\(MoveSAN.formatSAN(board: board, move: move))"
     }
 
@@ -73,7 +73,7 @@ public enum GameModels {
             san: san,
             from: move.map { Square.name($0.from) } ?? "",
             to: move.map { Square.name($0.to) } ?? "",
-            turn: board.sideToMove.isWhite ? "白方" : "黑方",
+            turn: board.sideToMove.isWhite ? "鐧芥柟" : "榛戞柟",
             color: board.sideToMove.isWhite ? "white" : "black",
             number: board.fullmoveNumber,
             check: checkSq,
@@ -89,7 +89,7 @@ public enum GameModels {
 
         let inputURL = outDir.appendingPathComponent("input.pgn")
         guard let inputData = pgnText.data(using: .utf8) else {
-            throw ChessError.pgn("棋谱校验失败：无法编码 PGN 文本。")
+            throw ChessError.pgn("妫嬭氨鏍￠獙澶辫触锛氭棤娉曠紪鐮?PGN 鏂囨湰銆?)
         }
         try inputData.write(to: inputURL)
 
@@ -99,12 +99,12 @@ public enum GameModels {
             (game, normalized) = try PGN.load(pgnText, gameIndex: gameIndex)
         } catch {
             let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-            throw ChessError.pgn("棋谱校验失败：\(msg)")
+            throw ChessError.pgn("妫嬭氨鏍￠獙澶辫触锛歕(msg)")
         }
 
         let normalizedURL = outDir.appendingPathComponent("normalized.pgn")
         guard let normalizedData = normalized.data(using: .utf8) else {
-            throw ChessError.pgn("棋谱校验失败：无法编码规范化 PGN。")
+            throw ChessError.pgn("妫嬭氨鏍￠獙澶辫触锛氭棤娉曠紪鐮佽鑼冨寲 PGN銆?)
         }
         try normalizedData.write(to: normalizedURL)
 
@@ -123,7 +123,7 @@ public enum GameModels {
             states: states
         )
 
-        // Keep Chinese readable (no escaping non-ASCII) — JSONSerialization matches ensure_ascii=False
+        // Keep Chinese readable (no escaping non-ASCII) 鈥?JSONSerialization matches ensure_ascii=False
         let obj: [String: Any] = [
             "headers": positions.headers,
             "plies": positions.plies,

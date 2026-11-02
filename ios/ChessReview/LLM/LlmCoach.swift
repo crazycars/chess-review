@@ -15,6 +15,46 @@ final class LlmCoach: Sendable {
         self.deepThink = deepThink
     }
 
+    /// Lightweight connectivity check (non-streaming, max_tokens=1).
+    func testConnection() async throws -> String {
+        let messages: [[String: Any]] = [
+            ["role": "user", "content": "ping"],
+        ]
+        var body: [String: Any] = [
+            "model": model,
+            "messages": messages,
+            "max_tokens": 1,
+            "temperature": 0,
+            "stream": false,
+        ]
+        let host = baseURL.lowercased()
+        if host.contains("z.ai") || host.contains("bigmodel") {
+            body["thinking"] = ["type": "disabled"]
+        }
+        let root = baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard let url = URL(string: root + "/chat/completions") else {
+            throw URLError(.badURL)
+        }
+        var request = URLRequest(url: url, timeoutInterval: 45)
+        request.httpMethod = "POST"
+        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            let text = String(data: data, encoding: .utf8) ?? ""
+            throw ChessError.message("连接失败 \(http.statusCode)：\(String(text.prefix(400)))")
+        }
+        var used = model
+        if let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let m = obj["model"] as? String, !m.isEmpty {
+            used = m
+        }
+        return "连接成功 · 模型 \(used)"
+    }
+
     /// Completes with one automatic retry on transient network errors.
     func complete(
         system: String,

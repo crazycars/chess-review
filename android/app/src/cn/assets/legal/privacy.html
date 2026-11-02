@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy</title>
+  <style>
+    body { font-family: system-ui, sans-serif; line-height: 1.55; margin: 16px; color: #1a1a1a; }
+    h1 { font-size: 1.35rem; } h2 { font-size: 1.1rem; margin-top: 1.4em; }
+    p, li { font-size: 0.95rem; color: #333; }
+    .muted { color: #666; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+<h1>隐私政策 · 国际象棋复盘</h1>
+<p>更新日期：2026-11-02。适用于 Android 国内发布候选（纯本机引擎版）。</p>
+<p><strong>运营主体：</strong>Johns0n（个人开发者）<br>
+<strong>联系邮箱：</strong><a href="mailto:cuishen.cheng@gmail.com">cuishen.cheng@gmail.com</a><br>
+<strong>对应源码：</strong><a href="https://github.com/crazycars/chess-review-skill">github.com/crazycars/chess-review-skill</a></p>
+<p>全部复盘分析由本机 Stockfish 完成，不包含任何云端人工智能功能，分析过程不联网。</p>
+<h2>本机处理</h2>
+<p>棋谱校验、Stockfish 分析、互动页面、复盘归档和个人笔记在本机处理。任务输入及完成的分析临时保存在应用私有目录，用于中断后继续。切后台时显示前台服务通知；复盘期间使用有限时长的唤醒锁。系统仍可能终止任务，重新打开后由你决定是否继续。系统云备份关闭。</p>
+<h2>可选的棋谱导入</h2>
+<p>你点击 Lichess 或 Chess.com 导入时，输入的用户名会发送到所选平台，以查询公开棋谱。可改用粘贴、文件导入和本地示例。平台可能记录网络访问信息，适用其隐私政策。应用不会自动登录平台或收集账号密码。</p>
+<h2>保存、导出和删除</h2>
+<p>复盘、过程记录、笔记、任务数据留在应用私有目录，直至你删除或卸载。设置中可删除全部本地复盘与笔记，删除后无法撤销。</p>
+<p>归档导出由你选择文件保存位置，可能包含棋谱、玩家名称、复盘、过程记录和个人笔记，请谨慎分享。分享文件只会打开系统选择器，由你选择接收方。</p>
+<h2>诊断与组件</h2>
+<p>不集成 Sentry、广告、统计或支付 SDK，不自动上传崩溃和使用记录。本地诊断最多保留最近 100 次任务结果及最近一次崩溃的代码堆栈；导出包含应用与 Android 版本、CPU 架构、耗时、结果类别及错误代码，不包含棋谱、玩家名称或设备唯一标识。你可自行选择保存、发送或删除。</p>
+<p>主要组件：Stockfish（本地棋局分析）、python-chess 与 Chaquopy（本地 Python 运行与规则校验）、AndroidX / Material / WebView（界面及本地页面）。系统 WebView 由设备提供，其自身更新受系统设置控制。</p>
+<h2>未成年人</h2>
+<p>不要提交儿童敏感个人信息。本应用不专门面向儿童提供服务。</p>
+<h2>权限</h2>
+<p>INTERNET：仅在你主动导入公开棋谱时使用。FOREGROUND_SERVICE / FOREGROUND_SERVICE_DATA_SYNC：执行由你发起的复盘任务。WAKE_LOCK：任务期间短时保持处理。POST_NOTIFICATIONS（Android 13+）：展示任务进度，可拒绝。文件导出使用系统文件选择器，不申请广泛存储、通讯录、定位、麦克风或相机权限。</p>
+</body>
+</html>

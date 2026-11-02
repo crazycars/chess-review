@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+# SPDX-License-Identifier: GPL-3.0
 """Generate a self-contained HTML review from verified PGN and coaching JSON."""
 import argparse
 import datetime
@@ -12,6 +12,8 @@ from chess_common import chess, load_game, label, snapshot
 from move_notes import build_move_notes
 from pieces import PIECE_SVG
 from ui_text import LANGUAGES, REVIEW_UI, tr, assert_translated
+from classify import annotate_rows
+from opening import resolve as resolve_opening
 
 def esc(value): return html.escape(str(value),quote=True)
 def paragraphs(values): return ''.join('<p>'+esc(v)+'</p>' for v in values)
@@ -77,13 +79,23 @@ def build(pgn_path,review_path,out_dir,game_index=None,template_path=None,analys
     def rating(key):
         value=game.headers.get(key)
         return ' · '+value if value and value!='?' else ''
+    uci_moves=[m.uci() for m in moves]
+    opening_info=resolve_opening(dict(game.headers),uci_moves)
     meta={'white':white,'black':black,'white_rating':rating('WhiteElo'),'black_rating':rating('BlackElo'),
           'user_color':color,'user_name':user_name,'date':date,'stem':stem,
           'endLabel':result_text,'endDescription':config['ending'],
+          'opening':opening_info.get('opening'),'eco':opening_info.get('eco'),
           'noteKey':'chess-review-'+date+'-'+hashlib.sha256((pgn+color).encode()).hexdigest()[:16]}
     analysis=None
     if analysis_path:
         analysis=json.loads(Path(analysis_path).read_text(encoding='utf-8'))
+        book_plies=set()
+        if opening_info.get('eco') or opening_info.get('opening'):
+            book_plies={r['ply'] for r in (analysis.get('rows') or []) if r.get('is_user') and r.get('ply',99)<8}
+        if analysis.get('accuracy') is None:
+            annotate_rows(analysis,book_plies=book_plies)
+        meta['accuracy']=analysis.get('accuracy')
+        meta['classification_counts']=analysis.get('classification_counts')
     move_notes=build_move_notes(boards,moves,lessons,color,analysis=analysis,language=language)
     # Per-position evaluation series (index aligns with states), White POV: + means White is
     # better, - means Black is better — the standard analysis-UI convention. Refined engine
@@ -119,10 +131,16 @@ def build(pgn_path,review_path,out_dir,game_index=None,template_path=None,analys
         base,inc=map(int,timecontrol.split('+'));timecontrol=translate(f'{base/60:g} 分钟 + 每步 {inc} 秒')
     elif re.fullmatch(r'\d+',timecontrol):
         timecontrol=translate(f'{int(timecontrol)/60:g} 分钟 · 无加秒')
+    accuracy=meta.get('accuracy')
+    accuracy_text=('%s%%' % accuracy) if accuracy is not None else '—'
+    accuracy_pct=str(int(round(float(accuracy)))) if accuracy is not None else '0'
+    opening_bits=[b for b in [opening_info.get('eco'),opening_info.get('opening')] if b]
+    opening_text=' · '.join(opening_bits) if opening_bits else translate('开局未识别')
     replacements={'PAGE_TITLE':translate(date+' · 对阵 '+opponent+' · 复盘笔记'),'DATE':date+' · '+config.get('timezone',''),
       'WHITE':white,'BLACK':black,'USER_META':translate('我执白' if user_color else '我执黑')+rating('WhiteElo' if user_color else 'BlackElo'),
       'OPPONENT_META':translate('对手'+('执黑' if user_color else '执白'))+rating('BlackElo' if user_color else 'WhiteElo'),
-      'TIME_CONTROL':timecontrol,'RESULT':result+' · '+result_text,'INTRO':config['intro'],
+      'TIME_CONTROL':timecontrol,'RESULT':result+' · '+result_text,
+      'ACCURACY':accuracy_text,'ACCURACY_PCT':accuracy_pct,'OPENING':opening_text,'INTRO':config['intro'],
       'NOTES_PROMPT':config.get('notes_prompt') or translate('这盘漏看了什么？下一盘最先提醒自己的一件事是什么？'),
       'REVIEW_GUIDE':config['review_guide'],'PROVENANCE':config['provenance'],'DATE_NOTE':config['date_note']}
     for key,value in replacements.items():template=template.replace('@@'+key+'@@',esc(value))

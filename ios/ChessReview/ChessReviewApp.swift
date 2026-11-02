@@ -12,14 +12,12 @@ struct ChessReviewApp: App {
         WindowGroup {
             RootView()
         }
-        // Prefer HTTPS API endpoints — no NSAppTransportSecurity exception needed.
-        // Info.plist (separate): set UIFileSharingEnabled + LSSupportsOpeningDocumentsInPlace
-        // so Documents/ChessReview/chess-reviews is visible in the Files app.
     }
 }
 
 struct RootView: View {
     @State private var path = NavigationPath()
+    @State private var showOnboarding = !Prefs.onboardingDone || !Prefs.privacyAck
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -33,5 +31,20 @@ struct RootView: View {
                     }
                 }
         }
+        .fullScreenCover(isPresented: $showOnboarding) {
+            OnboardingView { loadSample in
+                showOnboarding = false
+                if loadSample {
+                    NotificationCenter.default.post(name: .loadSamplePGN, object: nil)
+                }
+            }
+        }
+        .onAppear {
+            Prefs.ensureMigrated()
+        }
     }
+}
+
+extension Notification.Name {
+    static let loadSamplePGN = Notification.Name("loadSamplePGN")
 }

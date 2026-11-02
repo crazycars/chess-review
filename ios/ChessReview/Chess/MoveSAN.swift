@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+// SPDX-License-Identifier: GPL-3.0
 import Foundation
 
 /// SAN / UCI conversion against a concrete position.
@@ -9,18 +9,18 @@ public enum MoveSAN {
     public static func parseUCI(_ text: String) throws -> Move {
         let s = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard s.count == 4 || s.count == 5 else {
-            throw ChessError.parse("非法 UCI 着法：\(text)")
+            throw ChessError.parse("闈炴硶 UCI 鐫€娉曪細\(text)")
         }
         let fromStr = String(s.prefix(2))
         let toStr = String(s.dropFirst(2).prefix(2))
         guard let from = Square.parse(fromStr), let to = Square.parse(toStr) else {
-            throw ChessError.parse("非法 UCI 着法：\(text)")
+            throw ChessError.parse("闈炴硶 UCI 鐫€娉曪細\(text)")
         }
         var promo: PieceKind?
         if s.count == 5 {
             guard let kind = PieceKind.from(fenChar: s.last!),
                   kind == .queen || kind == .rook || kind == .bishop || kind == .knight else {
-                throw ChessError.parse("非法升变：\(text)")
+                throw ChessError.parse("闈炴硶鍗囧彉锛歕(text)")
             }
             promo = kind
         }
@@ -132,12 +132,12 @@ public enum MoveSAN {
                 return kingSide ? df == 2 : df == -2
             }
             guard let move = matches.first, matches.count == 1 else {
-                throw ChessError.illegalMove("非法着法：\(raw)")
+                throw ChessError.illegalMove("闈炴硶鐫€娉曪細\(raw)")
             }
             return move
         }
 
-        // Promotion: …=Q or …Q at end
+        // Promotion: 鈥?Q or 鈥 at end
         var promotion: PieceKind?
         if let eq = s.lastIndex(of: "="), eq < s.endIndex {
             let after = s.index(after: eq)
@@ -162,16 +162,16 @@ public enum MoveSAN {
         s = s.replacingOccurrences(of: "x", with: "")
 
         guard !s.isEmpty else {
-            throw ChessError.illegalMove("非法着法：\(raw)")
+            throw ChessError.illegalMove("闈炴硶鐫€娉曪細\(raw)")
         }
 
         // Destination: last two chars are square
         guard s.count >= 2 else {
-            throw ChessError.illegalMove("非法着法：\(raw)")
+            throw ChessError.illegalMove("闈炴硶鐫€娉曪細\(raw)")
         }
         let toStr = String(s.suffix(2))
         guard let to = Square.parse(toStr) else {
-            throw ChessError.illegalMove("非法着法：\(raw)")
+            throw ChessError.illegalMove("闈炴硶鐫€娉曪細\(raw)")
         }
         var rest = String(s.dropLast(2))
 
@@ -190,7 +190,7 @@ public enum MoveSAN {
             } else if let r = rankIndex(ch) {
                 fromRank = r
             } else {
-                throw ChessError.illegalMove("非法着法：\(raw)")
+                throw ChessError.illegalMove("闈炴硶鐫€娉曪細\(raw)")
             }
         }
 
@@ -209,9 +209,9 @@ public enum MoveSAN {
 
         guard matches.count == 1 else {
             if matches.isEmpty {
-                throw ChessError.illegalMove("非法着法：\(raw)")
+                throw ChessError.illegalMove("闈炴硶鐫€娉曪細\(raw)")
             }
-            throw ChessError.illegalMove("歧义着法：\(raw)")
+            throw ChessError.illegalMove("姝т箟鐫€娉曪細\(raw)")
         }
         return matches[0]
     }

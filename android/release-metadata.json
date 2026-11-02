@@ -1,0 +1,19 @@
+{
+  "applicationId": "com.Johns0n.chessview",
+  "appName": "国际象棋复盘",
+  "operatorName": "Johns0n",
+  "operatorType": "individual",
+  "contactEmail": "cuishen.cheng@gmail.com",
+  "privacyPolicyUrl": "https://raw.githubusercontent.com/crazycars/chess-review-skill/main/docs/privacy.md",
+  "appFilingNumber": "未备案",
+  "correspondingSourceUrl": "https://github.com/crazycars/chess-review-skill",
+  "sourceRevision": "14e6d0a77b509caee5d87b7dc8aef2ea96da97ec",
+  "huaweiAiStrategy": "cn_pure_tool_no_ai__standard_local_engine_byok_optional",
+  "aiServiceRequirementsReviewed": true,
+  "storeListingReviewed": false,
+  "notes": [
+    "Push/mirror this workspace to https://github.com/crazycars/chess-review-skill before store submission so privacy and source URLs resolve.",
+    "APP filing is still pending; Huawei/CN listing stays blocked until a real filing number is recorded.",
+    "No software copyright certificate or store screenshot pack yet."
+  ]
+}

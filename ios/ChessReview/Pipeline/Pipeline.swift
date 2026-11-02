@@ -75,6 +75,52 @@ enum Pipeline {
         }()
         let timezone = TimeZone.current.identifier
 
+        let language = Prefs.resolveLanguage()
+
+        func finish(reviewObject: [String: Any]) throws -> Result {
+            var obj = reviewObject
+            obj["language"] = language
+            let data = try JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted])
+            try data.write(to: work.appendingPathComponent("review.json"))
+            let staging = work.appendingPathComponent("site-staging-final", isDirectory: true)
+            try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+            onStep("构建并校验网页…")
+            _ = try ReviewBuilder.build(
+                pgnPath: work.appendingPathComponent("normalized.pgn"),
+                reviewJSONPath: work.appendingPathComponent("review.json"),
+                outDir: staging,
+                templatePath: templateDir.appendingPathComponent("review-template.html"),
+                analysisPath: analysisURL
+            )
+            onStep("归档到复盘档案…")
+            let reviewsDir = AppPaths.reviewsDirectory
+            let html = try archive(staging: staging, reviewsDir: reviewsDir)
+            let pgn = html.deletingPathExtension().appendingPathExtension("pgn")
+            _ = try LibraryBuilder.build(
+                directory: reviewsDir,
+                templatePath: templateDir.appendingPathComponent("library-template.html")
+            )
+            onStep("完成 ✓")
+            return Result(html: html, pgn: pgn)
+        }
+
+        func runFallback(reason: String) throws -> Result {
+            onStep("引擎离线复盘（\(reason)）…")
+            let review = try FallbackReview.build(
+                analysis: analysis,
+                positions: positions,
+                userColor: userColor,
+                archiveDate: archiveDate,
+                timezone: timezone,
+                language: language
+            )
+            return try finish(reviewObject: review)
+        }
+
+        if Prefs.forceFallbackCoach || (!Prefs.useHostedCoach && !Prefs.hasApiKey) {
+            return try runFallback(reason: Prefs.forceFallbackCoach ? "forced" : "no-key")
+        }
+
         let prompt = CoachPrompt.build(
             positions: positions,
             analysis: analysis,
@@ -84,9 +130,13 @@ enum Pipeline {
         )
         let system = prompt.system
         let baseUser = prompt.user
+        let coachURL = Prefs.useHostedCoach ? Prefs.hostedCoachURL : Prefs.baseURL
+        let coachKey = Prefs.useHostedCoach
+            ? "device-\(UUID().uuidString)"
+            : Prefs.apiKey
         let coach = LlmCoach(
-            baseURL: Prefs.baseURL,
-            apiKey: Prefs.apiKey,
+            baseURL: coachURL,
+            apiKey: coachKey,
             model: Prefs.model,
             deepThink: Prefs.deepThink
         )
@@ -108,53 +158,40 @@ enum Pipeline {
             }
             onStep(attempt == 1 ? "AI 撰写讲解…" : "AI 修正讲解…")
 
-            let reviewJSON = try await coach.complete(system: system, user: user) { reasoning, content in
-                let total = shownChars.update(reasoning + content)
-                let step: String
-                if content > 0 {
-                    step = "AI 正在撰写讲解（累计输出 \(total) 字）…"
-                } else if reasoning > 0 {
-                    step = "AI 思考中（累计输出 \(total) 字，深度思考可能需要几分钟）…"
-                } else {
-                    step = "等待 AI 响应…"
-                }
-                onStep(step)
-            }
-            try reviewJSON.write(
-                to: work.appendingPathComponent("review.json"),
-                atomically: true,
-                encoding: .utf8
-            )
-
-            let staging = work.appendingPathComponent("site-staging-\(attempt)", isDirectory: true)
-            try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
-            onStep("构建并校验网页…")
+            let reviewJSON: String
             do {
-                _ = try ReviewBuilder.build(
-                    pgnPath: work.appendingPathComponent("normalized.pgn"),
-                    reviewJSONPath: work.appendingPathComponent("review.json"),
-                    outDir: staging,
-                    templatePath: templateDir.appendingPathComponent("review-template.html"),
-                    analysisPath: analysisURL
-                )
+                reviewJSON = try await coach.complete(system: system, user: user) { reasoning, content in
+                    let total = shownChars.update(reasoning + content)
+                    let step: String
+                    if content > 0 {
+                        step = "AI 正在撰写讲解（累计输出 \(total) 字）…"
+                    } else if reasoning > 0 {
+                        step = "AI 思考中（累计输出 \(total) 字，深度思考可能需要几分钟）…"
+                    } else {
+                        step = "等待 AI 响应…"
+                    }
+                    onStep(step)
+                }
+            } catch {
+                return try runFallback(reason: error.localizedDescription)
+            }
+
+            do {
+                guard let data = reviewJSON.data(using: .utf8),
+                      var obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+                    throw ChessError.message("invalid review json")
+                }
+                obj["language"] = language
+                return try finish(reviewObject: obj)
             } catch {
                 lastError = error
-                if attempt == 3 { throw error }
+                if attempt == 3 {
+                    return try runFallback(reason: error.localizedDescription)
+                }
                 continue
             }
-
-            onStep("归档到复盘档案…")
-            let reviewsDir = AppPaths.reviewsDirectory
-            let html = try archive(staging: staging, reviewsDir: reviewsDir)
-            let pgn = html.deletingPathExtension().appendingPathExtension("pgn")
-            _ = try LibraryBuilder.build(
-                directory: reviewsDir,
-                templatePath: templateDir.appendingPathComponent("library-template.html")
-            )
-            onStep("完成 ✓")
-            return Result(html: html, pgn: pgn)
         }
-        throw lastError ?? ChessError.message("unreachable")
+        return try runFallback(reason: lastError?.localizedDescription ?? "exhausted")
     }
 
     /// Copy staging HTML+PGN into chess-reviews/, suffixing `_02`/`_03`/… on name conflicts.
