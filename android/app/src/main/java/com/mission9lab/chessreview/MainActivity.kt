@@ -107,7 +107,10 @@ class MainActivity : AppCompatActivity() {
         applySystemBarInsets(findViewById(R.id.root), toolbar)
         if (!BuildConfig.LLM_COACH_ENABLED) {
             // Pure-tool build: neutral "process" wording instead of the AI-streaming label.
+            // The hint must be set here too: the layout's static android:text would otherwise
+            // show the AI-streaming copy until the first task render runs clearThinkPanel().
             findViewById<TextView>(R.id.ai_process_title_tv).setText(R.string.ai_process_title_local)
+            findViewById<TextView>(R.id.think_log).setText(R.string.ai_process_hint_local)
         }
         tintToolbarMenu(toolbar)
         toolbar.setOnMenuItemClickListener { item ->
