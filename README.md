@@ -1,5 +1,18 @@
 # Chess Review Open · 国际象棋互动复盘技能
 
+## 新增：无需 AI 助手的本地复盘应用
+
+现在可以直接导入 PGN，由本地 Stockfish 与规则程序生成可播放证据的复盘，并核对练习中的其他可行走法。无需 API Key 或前端编译环境。
+
+```bash
+python -m pip install -r skills/chess-review-open/requirements.txt
+python skills/chess-review-open/scripts/serve_review.py --open
+```
+
+Windows 安装依赖后可双击 `start-local-review.cmd`。详见 [本地应用启动、实现范围与测试说明](docs/LOCAL_REVIEW.md)。这是新增的独立入口；下方介绍的原有 AI 技能与移动端流程仍可使用。
+
+本地应用现支持弃子子力账本、短杀证明、限定步数内的全分支防守验证，以及具名人工验收题库。当前题库为 34 个原始局面、120 个含镜像的回归实例，尚待真人复核；详见 [战术验证与题库说明](docs/TACTICAL_VALIDATION.md)。
+
 把你刚下完的一盘棋（PGN 棋谱）交给 AI 编程助手，几分钟后得到一个可以直接在浏览器里打开的**互动复盘网页**：哪一步走错了、当时应该怎么走、自己在棋盘上再试一次。中文讲解，离线可用，不需要注册任何网站。
 
 适用于 Codex、Claude Code、Kimi 等任何支持 Agent Skills（`SKILL.md`）格式的 AI 助手。

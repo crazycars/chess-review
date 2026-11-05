@@ -1,0 +1,933 @@
+{
+  "schemaVersion": 1,
+  "description": "Curated regression seeds; all human reviews pending. Symmetry variants are not independent human cases.",
+  "cases": [
+    {
+      "id": "unique-capture",
+      "title": "被将军时只有吃后能免于下一步被杀",
+      "theme": "唯一防守",
+      "kind": "defense",
+      "initialFen": "8/8/8/8/8/2k5/8/K1q4R w - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "horizon": 1,
+        "uniqueMove": "h1c1",
+        "survivors": [
+          "h1c1"
+        ]
+      },
+      "sourceGroup": "unique-capture",
+      "split": "holdout",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "unique-king",
+      "title": "挡将不能免杀，必须移王",
+      "theme": "唯一防守",
+      "kind": "defense",
+      "initialFen": "8/8/8/8/8/q1k5/7R/K7 w - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "horizon": 1,
+        "uniqueMove": "a1b1",
+        "survivors": [
+          "a1b1"
+        ]
+      },
+      "sourceGroup": "unique-king",
+      "split": "development",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "unique-diagonal",
+      "title": "斜线将军下的唯一短杀防守",
+      "theme": "唯一防守",
+      "kind": "defense",
+      "initialFen": "8/8/8/8/q7/2k5/7R/K7 w - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "horizon": 1,
+        "uniqueMove": "a1b1",
+        "survivors": [
+          "a1b1"
+        ]
+      },
+      "sourceGroup": "unique-diagonal",
+      "split": "development",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "defense-multiple",
+      "title": "两个防守不能称为唯一",
+      "theme": "多解反例",
+      "kind": "defense",
+      "initialFen": "8/8/8/8/8/2k5/R2q4/K7 w - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "horizon": 3,
+        "uniqueMove": null,
+        "survivors": [
+          "a2a3",
+          "a2d2"
+        ]
+      },
+      "sourceGroup": "defense-multiple",
+      "split": "development",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "defense-kings",
+      "title": "只有双王已经终局",
+      "theme": "终局边界",
+      "kind": "defense",
+      "initialFen": "7k/8/8/8/8/8/8/K7 w - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "horizon": 1,
+        "status": "not_applicable"
+      },
+      "sourceGroup": "defense-kings",
+      "split": "development",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "mate-stalemate",
+      "title": "逼和不是将死",
+      "theme": "逼和反例",
+      "kind": "mate",
+      "initialFen": "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "attacker": "white",
+        "plies": 3,
+        "value": false
+      },
+      "sourceGroup": "mate-stalemate",
+      "split": "holdout",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "mate-existing",
+      "title": "已经将死的终点",
+      "theme": "将杀",
+      "kind": "mate",
+      "initialFen": "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "attacker": "white",
+        "plies": 0,
+        "value": true
+      },
+      "sourceGroup": "mate-existing",
+      "split": "development",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "mate-one",
+      "title": "后与王一步将杀",
+      "theme": "将杀",
+      "kind": "mate",
+      "initialFen": "7k/8/5KQ1/8/8/8/8/8 w - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "attacker": "white",
+        "plies": 1,
+        "value": true
+      },
+      "sourceGroup": "mate-one",
+      "split": "development",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "mate-horizon",
+      "title": "零步视野不能证明下一步杀",
+      "theme": "视野反例",
+      "kind": "mate",
+      "initialFen": "7k/8/5KQ1/8/8/8/8/8 w - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "attacker": "white",
+        "plies": 0,
+        "value": false
+      },
+      "sourceGroup": "mate-horizon",
+      "split": "development",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "draw-fifty",
+      "title": "防守方可按五十回合规则申和",
+      "theme": "和棋边界",
+      "kind": "mate",
+      "initialFen": "7k/8/5KQ1/8/8/8/8/8 b - - 100 60",
+      "history": [],
+      "line": [],
+      "expected": {
+        "attacker": "white",
+        "plies": 3,
+        "value": false
+      },
+      "sourceGroup": "draw-fifty",
+      "split": "development",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "draw-insufficient",
+      "title": "单象不能强制将杀",
+      "theme": "和棋边界",
+      "kind": "mate",
+      "initialFen": "7k/8/8/8/8/8/8/KB6 w - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "attacker": "white",
+        "plies": 3,
+        "value": false
+      },
+      "sourceGroup": "draw-insufficient",
+      "split": "development",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "repeat-claim",
+      "title": "保留完整历史识别三次重复",
+      "theme": "重复局面",
+      "kind": "mate",
+      "initialFen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "history": [
+        "g1f3",
+        "g8f6",
+        "f3g1",
+        "f6g8",
+        "g1f3",
+        "g8f6",
+        "f3g1",
+        "f6g8"
+      ],
+      "line": [],
+      "expected": {
+        "attacker": "black",
+        "plies": 1,
+        "value": false
+      },
+      "sourceGroup": "repeat-claim",
+      "split": "holdout",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "pawn-exchange",
+      "title": "吃兵后回吃不能称为净赢兵",
+      "theme": "回吃反例",
+      "kind": "material",
+      "initialFen": "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+      "history": [],
+      "line": [
+        "e4d5",
+        "d8d5"
+      ],
+      "expected": {
+        "minimum": 0,
+        "final": 0
+      },
+      "sourceGroup": "pawn-exchange",
+      "split": "development",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "minor-loss",
+      "title": "马走入车的吃子线路",
+      "theme": "丢子",
+      "kind": "material",
+      "initialFen": "2r4k/8/8/8/8/8/8/KN6 w - - 0 1",
+      "history": [],
+      "line": [
+        "b1c3",
+        "c8c3"
+      ],
+      "expected": {
+        "minimum": -3,
+        "final": -3
+      },
+      "sourceGroup": "minor-loss",
+      "split": "development",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "queen-loss",
+      "title": "后被车吃掉",
+      "theme": "丢子",
+      "kind": "material",
+      "initialFen": "3r3k/8/8/8/8/8/8/K2Q4 w - - 0 1",
+      "history": [],
+      "line": [
+        "d1d4",
+        "d8d4"
+      ],
+      "expected": {
+        "minimum": -9,
+        "final": -9
+      },
+      "sourceGroup": "queen-loss",
+      "split": "development",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "rook-exchange",
+      "title": "车换象后确实少一个交换",
+      "theme": "交换牺牲",
+      "kind": "material",
+      "initialFen": "3r3k/3b4/8/8/8/8/8/K2R4 w - - 0 1",
+      "history": [],
+      "line": [
+        "d1d7",
+        "d8d7"
+      ],
+      "expected": {
+        "minimum": -2,
+        "final": -2
+      },
+      "sourceGroup": "rook-exchange",
+      "split": "holdout",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "exchange-open",
+      "title": "截断在回吃前不能评估补偿",
+      "theme": "截断反例",
+      "kind": "material",
+      "initialFen": "3r3k/3b4/8/8/8/8/8/K2R4 w - - 0 1",
+      "history": [],
+      "line": [
+        "d1d7"
+      ],
+      "expected": {
+        "minimum": 0,
+        "final": 3,
+        "exchangeOpen": true
+      },
+      "sourceGroup": "rook-exchange",
+      "split": "holdout",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "pawn-ep",
+      "title": "吃过路兵也计入子力账本",
+      "theme": "吃过路兵",
+      "kind": "material",
+      "initialFen": "7k/8/8/3pP3/8/8/8/7K w - d6 0 2",
+      "history": [],
+      "line": [
+        "e5d6"
+      ],
+      "expected": {
+        "minimum": 0,
+        "final": 1
+      },
+      "sourceGroup": "pawn-ep",
+      "split": "holdout",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "promotion-queen",
+      "title": "升后增加八分物质而不是凭空加九",
+      "theme": "升变",
+      "kind": "material",
+      "initialFen": "7k/P7/8/8/8/8/8/7K w - - 0 1",
+      "history": [],
+      "line": [
+        "a7a8q"
+      ],
+      "expected": {
+        "minimum": 0,
+        "final": 8
+      },
+      "sourceGroup": "promotion-queen",
+      "split": "development",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "promotion-knight",
+      "title": "欠升变为马的子力账本",
+      "theme": "欠升变",
+      "kind": "material",
+      "initialFen": "7k/P7/8/8/8/8/8/7K w - - 0 1",
+      "history": [],
+      "line": [
+        "a7a8n"
+      ],
+      "expected": {
+        "minimum": 0,
+        "final": 2
+      },
+      "sourceGroup": "promotion-queen",
+      "split": "development",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "promotion-rook",
+      "title": "欠升变为车",
+      "theme": "欠升变",
+      "kind": "material",
+      "initialFen": "7k/P7/8/8/8/8/8/7K w - - 0 1",
+      "history": [],
+      "line": [
+        "a7a8r"
+      ],
+      "expected": {
+        "minimum": 0,
+        "final": 4
+      },
+      "sourceGroup": "promotion-queen",
+      "split": "development",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "promotion-bishop",
+      "title": "欠升变为象后物质不足",
+      "theme": "欠升变",
+      "kind": "material",
+      "initialFen": "7k/P7/8/8/8/8/8/7K w - - 0 1",
+      "history": [],
+      "line": [
+        "a7a8b"
+      ],
+      "expected": {
+        "minimum": 0,
+        "final": 2,
+        "terminal": "1/2-1/2"
+      },
+      "sourceGroup": "promotion-queen",
+      "split": "development",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "promotion-stalemate",
+      "title": "升后可能立刻逼和",
+      "theme": "逼和反例",
+      "kind": "material",
+      "initialFen": "8/k1P5/2K5/8/8/8/8/8 w - - 0 1",
+      "history": [],
+      "line": [
+        "c7c8q"
+      ],
+      "expected": {
+        "minimum": 0,
+        "final": 8,
+        "terminal": "1/2-1/2"
+      },
+      "sourceGroup": "promotion-stalemate",
+      "split": "holdout",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "castle-short",
+      "title": "王车易位不改变物质",
+      "theme": "特殊规则",
+      "kind": "material",
+      "initialFen": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+      "history": [],
+      "line": [
+        "e1g1"
+      ],
+      "expected": {
+        "minimum": 0,
+        "final": 0
+      },
+      "sourceGroup": "castle-short",
+      "split": "development",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "castle-long",
+      "title": "长易位不改变物质",
+      "theme": "特殊规则",
+      "kind": "material",
+      "initialFen": "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1",
+      "history": [],
+      "line": [
+        "e1c1"
+      ],
+      "expected": {
+        "minimum": 0,
+        "final": 0
+      },
+      "sourceGroup": "castle-short",
+      "split": "development",
+      "negative": false,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "pin-knight",
+      "title": "绝对牵制的马不能跳离防线",
+      "theme": "牵制反例",
+      "kind": "legal",
+      "initialFen": "k3r3/8/8/8/8/8/4N3/4K3 w - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "move": "e2c3",
+        "legal": false
+      },
+      "sourceGroup": "pin-knight",
+      "split": "holdout",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "pin-rook",
+      "title": "被牵制的车可以沿防线吃攻击者",
+      "theme": "牵制反例",
+      "kind": "legal",
+      "initialFen": "k3r3/8/8/8/8/8/4R3/4K3 w - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "move": "e2e8",
+        "legal": true
+      },
+      "sourceGroup": "pin-rook",
+      "split": "development",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "ep-discovered",
+      "title": "吃过路兵暴露己王时非法",
+      "theme": "吃过路兵反例",
+      "kind": "legal",
+      "initialFen": "7k/8/8/r4pPK/8/8/8/8 w - f6 0 2",
+      "history": [],
+      "line": [],
+      "expected": {
+        "move": "g5f6",
+        "legal": false
+      },
+      "sourceGroup": "ep-discovered",
+      "split": "development",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "king-capture",
+      "title": "王不能吃受保护的后",
+      "theme": "将杀边界",
+      "kind": "legal",
+      "initialFen": "7k/6Q1/5K2/8/8/8/8/8 b - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "move": "h8g7",
+        "legal": false
+      },
+      "sourceGroup": "king-capture",
+      "split": "development",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "promotion-required",
+      "title": "兵到末线必须指定升变",
+      "theme": "升变反例",
+      "kind": "legal",
+      "initialFen": "7k/P7/8/8/8/8/8/7K w - - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "move": "a7a8",
+        "legal": false
+      },
+      "sourceGroup": "promotion-required",
+      "split": "development",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "castle-through-check",
+      "title": "王不能穿越被攻击格易位",
+      "theme": "易位反例",
+      "kind": "legal",
+      "initialFen": "k4r2/8/8/8/8/8/8/4K2R w K - 0 1",
+      "history": [],
+      "line": [],
+      "expected": {
+        "move": "e1g1",
+        "legal": false
+      },
+      "sourceGroup": "castle-through-check",
+      "split": "development",
+      "negative": true,
+      "source": {
+        "type": "constructed",
+        "reference": "project-authored boundary position"
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "opera-queen",
+      "title": "歌剧院对局：弃后将杀",
+      "theme": "复杂弃子",
+      "kind": "mate",
+      "initialFen": "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16",
+      "history": [],
+      "line": [],
+      "expected": {
+        "attacker": "white",
+        "plies": 3,
+        "value": true
+      },
+      "sourceGroup": "opera",
+      "split": "holdout",
+      "negative": false,
+      "source": {
+        "type": "historical_game",
+        "reference": "https://en.wikipedia.org/wiki/Opera_Game",
+        "game": "Morphy–Duke of Brunswick / Count Isouard, 1858",
+        "note": "Move facts only; commentary authored for this project."
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "opera-material",
+      "title": "弃后后物质减少但实战将死",
+      "theme": "复杂弃子",
+      "kind": "material",
+      "initialFen": "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16",
+      "history": [],
+      "line": [
+        "b3b8",
+        "d7b8",
+        "d1d8"
+      ],
+      "expected": {
+        "minimum": -9,
+        "final": -9,
+        "terminal": "1-0"
+      },
+      "sourceGroup": "opera",
+      "split": "holdout",
+      "negative": false,
+      "source": {
+        "type": "historical_game",
+        "reference": "https://en.wikipedia.org/wiki/Opera_Game",
+        "game": "Morphy–Duke of Brunswick / Count Isouard, 1858",
+        "note": "Move facts only; commentary authored for this project."
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    },
+    {
+      "id": "opera-truncated",
+      "title": "不能停在后被吃掉的中间局面",
+      "theme": "截断反例",
+      "kind": "material",
+      "initialFen": "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 16",
+      "history": [],
+      "line": [
+        "b3b8",
+        "d7b8"
+      ],
+      "expected": {
+        "minimum": -9,
+        "final": -9
+      },
+      "sourceGroup": "opera",
+      "split": "holdout",
+      "negative": true,
+      "source": {
+        "type": "historical_game",
+        "reference": "https://en.wikipedia.org/wiki/Opera_Game",
+        "game": "Morphy–Duke of Brunswick / Count Isouard, 1858",
+        "note": "Move facts only; commentary authored for this project."
+      },
+      "review": {
+        "status": "pending",
+        "reviewer": null,
+        "notes": "Agent-authored draft; human sign-off required."
+      }
+    }
+  ]
+}

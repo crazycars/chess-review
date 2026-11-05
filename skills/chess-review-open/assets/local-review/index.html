@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chess Review Open · 本地复盘</title><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script></head>
+<body>
+<header class="topbar"><a href="/" class="brand">Chess Review Open</a><span>本地复盘 · 无生成式 AI</span></header>
+<main>
+  <h1 id="reportTitle">从一盘棋，找到下一步改进</h1>
+  <section id="importPanel">
+    <div class="heading"><p>导入棋谱，比较关键选择，在棋盘上重新试一次。</p></div>
+    <div class="import-layout">
+      <form id="importForm" class="panel">
+        <label for="pgn">PGN 棋谱</label>
+        <textarea id="pgn" required spellcheck="false" placeholder="粘贴完整棋谱，例如 1. e4 e5 2. Nf3 Nc6 …"></textarea>
+        <div class="controls"><label class="file-button">打开 .pgn 文件<input id="file" type="file" accept=".pgn,.txt"></label><button type="button" id="sample">使用教学样例</button><button type="button" id="sacrificeSample">弃后将杀样例</button></div>
+        <div class="form-row"><label for="side">复盘哪一方<select id="side"><option value="white">我执白</option><option value="black">我执黑</option><option value="both">双方</option></select></label><label id="gameLabel" hidden for="game">选择对局<select id="game"></select></label></div>
+        <button id="start" class="primary" type="submit">分析这盘棋</button>
+        <p class="muted small">棋谱留在本机。需要本地 Stockfish；不需要 AI 账号或 API Key。</p>
+      </form>
+      <aside class="intro"><h2>每个结论，都回到棋盘</h2><ol><li><strong>先看关键时刻</strong><p>最多三个重点，不必逐步寻找。</p></li><li><strong>对比实战与应对</strong><p>分清已经发生的事和本可出现的变化。</p></li><li><strong>重新走一步</strong><p>接受同样可行的走法，未知答案先核对。</p></li></ol><button id="openCorpus">打开人工验收题库</button><h2>本地报告</h2><div id="history"></div></aside>
+    </div>
+  </section>
+  <section id="progressPanel" class="panel" hidden aria-live="polite"><h2 id="phase">准备分析</h2><p id="progressText"></p><progress id="progress" max="1" value="0"></progress><button id="cancel">取消分析，保留已完成部分</button></section>
+  <p id="message" role="status" aria-live="polite"></p>
+  <section id="reportPanel" hidden>
+    <div class="heading"><p id="reportMeta"></p><div class="controls"><button id="newGame">导入另一盘</button><details class="report-actions"><summary>报告操作</summary><div class="controls"><button id="export">导出报告 JSON</button><button id="exportPgn">下载 PGN</button><button id="deleteReport">删除本地报告</button></div></details></div></div>
+    <p id="summary" class="summary"></p>
+    <div id="moments" class="moments" aria-label="关键时刻"></div>
+    <div class="workspace">
+      <section class="board-pane" aria-label="棋盘与回放">
+        <div class="board-heading"><strong id="boardLabel">实战</strong><button id="flip">翻转棋盘</button></div>
+        <div id="board" class="board" role="group" aria-label="国际象棋棋盘"></div>
+        <div class="playback"><button id="prev" aria-label="前一步">前一步</button><button id="play">自动播放</button><button id="next" aria-label="后一步">后一步</button><span id="step"></span></div>
+        <div class="controls"><button id="reset">回到起点</button><button id="actual">返回实战</button></div>
+        <p id="moveCaption" class="small"></p>
+        <details><summary>完整棋谱</summary><div id="moves" class="move-list"></div></details>
+      </section>
+      <section class="explanation" aria-label="复盘解释">
+        <div class="controls"><button id="simple" aria-pressed="true">简明</button><button id="deep" aria-pressed="false">深入</button></div>
+        <p id="eventLabel" class="muted small"></p><h2 id="eventTitle"></h2>
+        <p id="explanationText"></p>
+        <div id="branches" class="branches"></div>
+        <p id="outcome"></p><p id="scope" class="muted small"></p>
+        <section id="verificationPanel"><h3>是否只有一个防守？</h3><p class="small">检查当前关键决策局面的所有合法走法。只验证限定步数内的将杀，不把“免于短杀”当作“保和”。</p><p id="defenseTarget" class="small muted"></p><div class="controls"><label for="horizon">随后半回合数<select id="horizon"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option></select></label><button id="verifyDefense">验证全部合法防守</button><button id="cancelDefense" hidden>取消验证</button></div><p id="defenseMessage" role="status"></p><details id="defenseDetails" hidden><summary>逐个走法查看证据</summary><div id="defenseRows" class="move-list"></div><p class="small muted">棋盘只播放证书的一条代表变化；完整分支保存在导出报告中。</p></details></section>
+        <details id="materialDetails" hidden><summary>查看弃子账本与证据范围</summary><p id="materialMessage"></p><div id="materialRows" class="move-list"></div></details>
+        <div id="lesson"><h3>下一盘，记住这一件事</h3><p id="habit"></p></div>
+        <div id="exercisePanel" hidden><h3>先试着走一步</h3><p>目标：找一个同样稳健的方案。点击棋子和目标格，或输入起止格。</p><button id="practice" class="primary">隐藏答案，开始练习</button>
+          <form id="answerForm" hidden><div class="answer-row"><label for="answer">起止格<input id="answer" placeholder="例如 e2e4" pattern="[a-h][1-8][a-h][1-8][qrbn]?" required maxlength="5"></label><label for="promotion">升变为<select id="promotion"><option value="q">后</option><option value="r">车</option><option value="b">象</option><option value="n">马</option></select></label><button id="submitAnswer" type="submit">核对走法</button></div><div class="controls"><button id="hint" type="button">给我提示</button><button id="reveal" type="button">揭晓方案</button></div></form><p id="hintText"></p><p id="answerFeedback" role="status"></p><button id="answerLine" hidden>查看这步的应对</button><p id="attempts" class="small muted"></p></div>
+        <details id="technical" hidden><summary>分析依据与局限</summary><p>评分来自当前走棋方视角；期望得分不是你的真实胜率。普通候选比较只覆盖已搜索走法；防守验证单独记录限定步数内的全分支证据。</p><pre id="technicalText"></pre></details>
+      </section>
+    </div>
+  </section>
+  <section id="corpusPanel" hidden><div class="heading"><p id="corpusSummary"></p><button id="closeCorpus">返回导入</button></div><label for="corpusSelect">选择原始题目<select id="corpusSelect"></select></label><div class="workspace"><div><h2 id="corpusTitle"></h2><div id="corpusBoard" class="board" role="group" aria-label="题库局面"></div><p id="corpusTurn"></p><div class="controls"><button id="corpusPrev">前一步</button><button id="corpusNext">后一步</button><span id="corpusStep"></span></div></div><section><h2>复核预期与反例</h2><p id="corpusSource"></p><p id="corpusStatus"></p><p id="corpusExpectedText"></p><details><summary>查看原始断言与 UCI 着法</summary><pre id="corpusExpected"></pre></details><form id="corpusForm"><label>验收人<input id="reviewer" required maxlength="80"></label><label>复核说明<textarea id="reviewNote" required maxlength="2000" placeholder="记录核对的变化、反例或需要修改的预期。"></textarea></label><label><input id="checkRules" type="checkbox">已核对局面、棋规与变化</label><label><input id="checkDefense" type="checkbox">已检查其他防守与反例</label><label><input id="checkWording" type="checkbox">已核对结论范围，没有过度推断</label><label>验收结论<select id="reviewDecision"><option value="needs_changes">需要修改</option><option value="verified">人工复核通过</option><option value="rejected">拒绝此预期</option></select></label><button class="primary" type="submit">保存人工验收记录</button><p id="corpusFeedback" role="status"></p></form></section></div></section>
+</main><footer>Stockfish 负责计算，规则程序组织证据。复杂局面允许保留“暂未解释”。</footer>
+</body></html>

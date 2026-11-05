@@ -8,6 +8,7 @@ chess-reviews/
 .DS_Store
 engine-cache/
 .zcode/
+.taste-skill/
 *.p12
 *.jks
 *.keystore
