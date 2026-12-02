@@ -6,14 +6,14 @@ plugins {
 
 android {
     namespace = "com.mission9lab.chessreview"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.Johns0n.chessview"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 7
-        versionName = "1.3.0-rc1"
+        targetSdk = 36
+        versionCode = 8
+        versionName = "1.3.0"
         buildConfigField("boolean", "LLM_COACH_ENABLED", "true")
         ndk {
             abiFilters += "arm64-v8a"
