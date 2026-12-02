@@ -11,10 +11,13 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
+import androidx.core.app.TaskStackBuilder
 import androidx.core.content.ContextCompat
+import com.mission9lab.chessreview.ChessApp
 import com.mission9lab.chessreview.MainActivity
 import com.mission9lab.chessreview.Prefs
 import com.mission9lab.chessreview.R
+import com.mission9lab.chessreview.ReviewActivity
 import com.mission9lab.chessreview.pipeline.Pipeline
 import kotlinx.coroutines.*
 
@@ -36,8 +39,12 @@ class ReviewService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
             NotificationChannel(CHANNEL, getString(R.string.review_channel), NotificationManager.IMPORTANCE_LOW),
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_DONE, getString(R.string.review_done_channel), NotificationManager.IMPORTANCE_DEFAULT),
         )
     }
 
@@ -90,6 +97,9 @@ class ReviewService : Service() {
                     it.copy(status = "succeeded", result = result.html.name, engineOnly = result.engineOnly,
                         error = "", elapsedMs = previousMs + android.os.SystemClock.elapsedRealtime() - started)
                 }
+                if (!ChessApp.isInForeground) {
+                    runCatching { postCompletionNotification(result.html.name) }
+                }
             } catch (e: TimeoutCancellationException) {
                 ReviewTasks.update(true) { it.copy(status = "paused", error = "timeout") }
             } catch (e: CancellationException) {
@@ -128,9 +138,28 @@ class ReviewService : Service() {
     private fun releaseWakeLock() { wakeLock?.let { if (it.isHeld) it.release() }; wakeLock = null }
     override fun onDestroy() { scope.cancel(); releaseWakeLock(); super.onDestroy() }
 
+    private fun postCompletionNotification(gameHtmlName: String) {
+        val reviewIntent = Intent(this, ReviewActivity::class.java)
+            .putExtra(ReviewActivity.EXTRA_GAME_HTML, gameHtmlName)
+        val pending = TaskStackBuilder.create(this)
+            .addNextIntent(Intent(this, MainActivity::class.java))
+            .addNextIntent(reviewIntent)
+            .getPendingIntent(2, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val doneNotice = NotificationCompat.Builder(this, CHANNEL_DONE)
+            .setSmallIcon(R.drawable.ic_library)
+            .setContentTitle(getString(R.string.app_name))
+            .setContentText(getString(R.string.review_done_notify))
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .build()
+        getSystemService(NotificationManager::class.java).notify(NOTICE_DONE, doneNotice)
+    }
+
     companion object {
         private const val CHANNEL = "review_progress"
+        private const val CHANNEL_DONE = "review_done"
         private const val NOTICE = 41
+        private const val NOTICE_DONE = 42
         private const val PAUSE = "pause"
         fun start(context: Context, task: ReviewTask) {
             if (!ReviewTasks.update(true) { it.copy(status = "queued", error = "") }) return

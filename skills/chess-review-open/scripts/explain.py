@@ -223,6 +223,10 @@ _T = {
         'phase_slips': '，明显失误 {n} 次',
         'phase_opening': '开局', 'phase_middle': '中局', 'phase_end': '残局',
         'phase_none': '各阶段准确率接近，整体平稳。',
+        'proof_mate': '【规则证明】已遍历全部合法应招，证实 {move} 后 {plies} 个半回合内可强制将死。',
+        'proof_unique': '【唯一防守】已核查本局面全部 {total} 种合法走法，{move} 是唯一能避免 {horizon} 个半回合内被强杀的走法。',
+        'proof_sac_mate': '【弃子强杀】主变途中主动投入 {sac} 分子力，已验证后续可强制将死，并非白丢。',
+        'proof_sac_recover': '【子力账本】主变途中一度投入 {sac} 分子力，至变化终点已追回（净子力 {net:+d} 分）。',
     },
     'en': {
         'summary': '{move}: win chance {before}% → {after}%.',
@@ -252,6 +256,10 @@ _T = {
         'phase_slips': ', {n} clear mistakes',
         'phase_opening': 'Opening', 'phase_middle': 'Middlegame', 'phase_end': 'Endgame',
         'phase_none': 'Accuracy is similar in all phases — a steady game.',
+        'proof_mate': '[Verified proof] Exhausted all legal defenses: {move} forces checkmate within {plies} plies.',
+        'proof_unique': '[Only defense] Checked all {total} legal moves: {move} is the only move avoiding forced mate within {horizon} plies.',
+        'proof_sac_mate': '[Mating sacrifice] Gives up {sac} points of material along the line to force checkmate.',
+        'proof_sac_recover': '[Material ledger] Temporarily invests {sac} points, recovering by the end of the line (net {net:+d}).',
     },
     'ja': {
         'summary': '{move}：勝率 {before}% → {after}%。',
@@ -281,6 +289,10 @@ _T = {
         'phase_slips': '、明確なミス {n} 回',
         'phase_opening': '序盤', 'phase_middle': '中盤', 'phase_end': '終盤',
         'phase_none': 'どのフェーズも精度が近く、安定した対局です。',
+        'proof_mate': '【証明済み】全合法応手を検証し、{move} から {plies} 半手以内の強制メイトを確認しました。',
+        'proof_unique': '【唯一の受け】全 {total} 通りの合法手を検証し、{move} が {horizon} 半手以内の強制メイトを防ぐ唯一の手です。',
+        'proof_sac_mate': '【捨て駒メイト】手順中で一時的に {sac} 点を投資し、強制メイトへ導きます。',
+        'proof_sac_recover': '【駒損益】一時的に {sac} 点を投資しますが、手順終点までに回収します（純損益 {net:+d}）。',
     },
 }
 
@@ -421,3 +433,112 @@ def phase_sentence(analysis, language):
     if not any(slip_counts.values()):
         parts.append(text['phase_none'])
     return ''.join(parts).strip()
+
+
+def tactical_enrichment(fen, row, analysis, better_sans, language='zh'):
+    """Bounded rule-certificate & material-ledger enrichment via tactical_verification.
+
+    Never trusts raw engine mate claims without replay verification; degrades to empty
+    extras whenever proof budgets expire or inputs are incomplete.
+    """
+    empty = {'extra_why': '', 'extra_fix': '', 'better_override': None,
+             'assert_mate': False, 'accepted_moves': []}
+    if not fen or not better_sans:
+        return empty
+    try:
+        from tactical_verification import (MateProver, ProofBudget, certificate_line,
+                                           check_certificate, defense_audit, material_trace)
+        board = chess.Board(fen)
+        first_move = board.parse_san(better_sans[0])
+    except Exception:
+        return empty
+
+    text = bank(language)
+    sep = ' ' if language == 'en' else ''
+    before = row.get('before_refined') or row.get('before') or {}
+    after = row.get('after_refined') or row.get('after') or {}
+    pov = (analysis or {}).get('score_pov')
+    _, mate0 = user_pov_score(before, True, pov)
+    _, mate1 = user_pov_score(after, False, pov)
+    positive = row.get('classification') in ('best', 'excellent', 'good', 'book')
+
+    extra_why_parts = []
+    extra_fix_parts = []
+    better_override = None
+    assert_mate = False
+    accepted_moves = []
+
+    # 1. Bounded AND/OR forced-mate proof for short mates (up to 3 full moves = 5 plies after first move).
+    if mate0 is not None and 1 <= mate0 <= 3:
+        child = board.copy()
+        child.push(first_move)
+        if child.is_checkmate():
+            better_override = [board.san(first_move)]
+            assert_mate = True
+            if not positive:
+                extra_fix_parts.append(text['proof_mate'].format(move=better_override[0], plies=1))
+        else:
+            horizon = min(5, max(1, 2 * int(mate0) - 1))
+            prover = MateProver(ProofBudget(max_nodes=8_000, seconds=0.5))
+            cert = prover.solve(child, board.turn, horizon)
+            if cert.get('value') is True and check_certificate(child, board.turn, horizon, cert):
+                rep_ucis = certificate_line(cert)
+                walk = board.copy()
+                line_sans = [walk.san(first_move)]
+                walk.push(first_move)
+                ok = True
+                for u in rep_ucis:
+                    mv = chess.Move.from_uci(u)
+                    if mv not in walk.legal_moves:
+                        ok = False
+                        break
+                    line_sans.append(walk.san(mv))
+                    walk.push(mv)
+                if ok and walk.is_checkmate():
+                    better_override = line_sans
+                    assert_mate = True
+                    if not positive:
+                        extra_fix_parts.append(
+                            text['proof_mate'].format(move=line_sans[0], plies=len(line_sans)))
+
+    # 2. All-legal-root-moves defense audit when the played move allowed a short mate.
+    if not positive and mate1 is not None and -3 <= mate1 <= -1 and (mate0 is None or mate0 <= 0):
+        try:
+            audit = defense_audit(board.copy(), horizon=3, budget=ProofBudget(max_nodes=10_000, seconds=0.6))
+            if audit.get('status') == 'complete':
+                if audit.get('uniqueMove') == first_move.uci():
+                    extra_why_parts.append(text['proof_unique'].format(
+                        total=len(audit.get('rows') or []), move=better_sans[0], horizon=3))
+        except Exception:
+            pass
+
+    # 3. Material & sacrifice ledger over the demonstrated line.
+    active_sans = better_override or list(better_sans)
+    if len(active_sans) >= 2:
+        try:
+            walk = board.copy()
+            ucis = []
+            for s in active_sans:
+                mv = walk.parse_san(s)
+                ucis.append(mv.uci())
+                walk.push(mv)
+            ledger = material_trace(board, ucis)
+            own_sac = any(c['own'] and c['value'] >= 3 for c in ledger['captures'])
+            if own_sac and ledger['minimum'] <= -2:
+                sac_pts = abs(int(ledger['minimum']))
+                actor_name = 'white' if board.turn == chess.WHITE else 'black'
+                if assert_mate or ledger.get('winner') == actor_name:
+                    extra_fix_parts.append(text['proof_sac_mate'].format(sac=sac_pts))
+                elif not ledger.get('exchangeOpen') and ledger['final'] >= 0:
+                    extra_fix_parts.append(
+                        text['proof_sac_recover'].format(sac=sac_pts, net=int(ledger['final'])))
+        except Exception:
+            pass
+
+    return {
+        'extra_why': sep.join(extra_why_parts),
+        'extra_fix': sep.join(extra_fix_parts),
+        'better_override': better_override,
+        'assert_mate': assert_mate,
+        'accepted_moves': accepted_moves,
+    }

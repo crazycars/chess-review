@@ -49,6 +49,7 @@ REVIEW_UI = {
         '选择棋谱进度': 'Move timeline',
         '翻转棋盘': 'Flip board',
         '显示走法箭头': 'Show move arrows',
+        '走子音效': 'Move sounds',
         '键盘 ← → 逐步复盘 · 空格播放或暂停': 'Keyboard: ← → step through · Space play/pause',
         '关键复盘': 'Key moments',
         '整盘回放': 'Full replay',
@@ -101,6 +102,7 @@ REVIEW_UI = {
         "'找到了！'": "'Found it! '",
         "'。'": "'. '",
         '这正是本盘的实战走法。': 'That is the move you actually played. ',
+        '正在用本机引擎复核走法…': 'Checking this move with on-device Stockfish...',
         '这是合法走法，但不是本页的示范。先重新试走，或查看改进走法比较；这里不会对其他走法自动评分。':
             'Legal, but not the line demonstrated here. Try again or compare with the better line; other moves are not auto-scored.',
         '选择“自己试走”，即可在棋盘上尝试走法': 'Choose \"Try it yourself\" to experiment on the board',
@@ -192,6 +194,7 @@ REVIEW_UI = {
         '选择棋谱进度': '手数タイムライン',
         '翻转棋盘': '盤面を反転',
         '显示走法箭头': '矢印を表示',
+        '走子音效': '着手音',
         '键盘 ← → 逐步复盘 · 空格播放或暂停': 'キーボード：← → 1手ずつ · スペースで再生/一時停止',
         '关键复盘': 'キー局面',
         '整盘回放': '全局面再生',
@@ -244,6 +247,7 @@ REVIEW_UI = {
         "'找到了！'": "'見つけました！ '",
         "'。'": "'。'",
         '这正是本盘的实战走法。': 'これは実戦で指した手です。',
+        '正在用本机引擎复核走法…': '端末内エンジンでこの手を検証中…',
         '这是合法走法，但不是本页的示范。先重新试走，或查看改进走法比较；这里不会对其他走法自动评分。':
             '合法手ですが、このページの手順ではありません。もう一度試すか、改善手と比較してください。他の手の自動評価はありません。',
         '选择“自己试走”，即可在棋盘上尝试走法': '「自分で試す」を選ぶと盤面で試せます',
@@ -347,6 +351,7 @@ LIBRARY_UI = {
         '我的复盘档案': 'My review archive',
         '✓ 已保存': '✓ Saved',
         '>进度</a>': '>Progress</a>',
+        '>错题闯关</a>': '>Mistake drills</a>',
         '每一盘，都留下一点进步。': 'Every game leaves a little progress.',
         '按日期找回你的棋局，在棋盘上重走关键一步。之后贴入新的棋谱，复盘会继续收进这里。':
             'Find your games by date and replay the key moves on the board. Paste new scoresheets and reviews keep collecting here.',
@@ -397,6 +402,7 @@ LIBRARY_UI = {
         '我的复盘档案': '私のレビューアーカイブ',
         '✓ 已保存': '✓ 保存しました',
         '>进度</a>': '>進捗</a>',
+        '>错题闯关</a>': '>ミス問題集</a>',
         '每一盘，都留下一点进步。': '每一局、少しの上達を残す。',
         '按日期找回你的棋局，在棋盘上重走关键一步。之后贴入新的棋谱，复盘会继续收进这里。':
             '日付から対局を探し、盤面でキーの一局を指し直せます。新しい棋譜を貼り付ければ、レビューはここに蓄積されます。',

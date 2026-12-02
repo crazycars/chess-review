@@ -17,6 +17,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -32,8 +33,11 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.textfield.TextInputEditText
+import com.mission9lab.chessreview.importing.PlatformImport
 import com.mission9lab.chessreview.pipeline.Pipeline
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.nio.charset.Charset
 
 class MainActivity : AppCompatActivity() {
@@ -45,36 +49,42 @@ class MainActivity : AppCompatActivity() {
     private lateinit var gameInfo: TextView
     private lateinit var gameInfoCard: MaterialCardView
     private lateinit var btnStart: MaterialButton
+    private lateinit var thinkCard: MaterialCardView
     private lateinit var thinkLog: TextView
     private lateinit var thinkScroll: ScrollView
 
     private var panelHasContent = false
     private var lastThinkKind: Pipeline.ThinkKind? = null
     private var proseExtractor = JsonProseExtractor()
+    private var suppressPgnWatcher = false
     private lateinit var btnToLatest: MaterialButton
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     private val pickPgn = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) {
-            runCatching {
-                runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-                contentResolver.openInputStream(uri)?.bufferedReader()?.use {
-                    val chars = CharArray(ReviewTask.MAX_PGN_CHARS + 1)
-                    var count = 0
-                    while (count < chars.size) {
-                        val n = it.read(chars, count, chars.size - count)
-                        if (n < 0) break
-                        count += n
-                    }
-                    require(count <= ReviewTask.MAX_PGN_CHARS) { getString(R.string.pgn_limit) }
-                    String(chars, 0, count)
-                } ?: error(getString(R.string.task_failed))
-            }.onSuccess { text ->
-                pgnInput.setText(text)
-                showHeaderPreview(text)
-            }.onFailure {
-                Toast.makeText(this, getString(R.string.toast_read_fail, it.message), Toast.LENGTH_LONG).show()
-            }
+            loadPgnFromContentUri(uri)
+        }
+    }
+
+    private fun loadPgnFromContentUri(uri: Uri) {
+        runCatching {
+            runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            val maxFileChars = 4 * 1024 * 1024
+            contentResolver.openInputStream(uri)?.bufferedReader()?.use {
+                val chars = CharArray(maxFileChars + 1)
+                var count = 0
+                while (count < chars.size) {
+                    val n = it.read(chars, count, chars.size - count)
+                    if (n < 0) break
+                    count += n
+                }
+                require(count <= maxFileChars) { getString(R.string.pgn_limit) }
+                String(chars, 0, count)
+            } ?: error(getString(R.string.task_failed))
+        }.onSuccess { text ->
+            loadSingleOrMultiPgn(text)
+        }.onFailure {
+            Toast.makeText(this, getString(R.string.toast_read_fail, it.message), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -93,9 +103,15 @@ class MainActivity : AppCompatActivity() {
     ) { result ->
         if (result.resultCode != RESULT_OK) return@registerForActivityResult
         val pgn = result.data?.getStringExtra(ImportActivity.EXTRA_PGN) ?: return@registerForActivityResult
-        pgnInput.setText(pgn)
-        showHeaderPreview(pgn)
-        Toast.makeText(this, getString(R.string.toast_shared), Toast.LENGTH_SHORT).show()
+        val importedColor = result.data?.getStringExtra(ImportActivity.EXTRA_USER_COLOR).orEmpty()
+        val picked = applyLoadedPgn(pgn, preferredColor = importedColor, showAutoToast = false)
+        val msg = if (picked != null) {
+            val sideName = getString(if (picked == "white") R.string.color_white else R.string.color_black)
+            getString(R.string.toast_shared) + " · " + getString(R.string.auto_color_fmt, sideName)
+        } else {
+            getString(R.string.toast_shared)
+        }
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -139,6 +155,7 @@ class MainActivity : AppCompatActivity() {
         gameInfo = findViewById(R.id.game_info)
         gameInfoCard = findViewById(R.id.game_info_card)
         btnStart = findViewById(R.id.btn_start)
+        thinkCard = findViewById(R.id.think_card)
         thinkLog = findViewById(R.id.think_log)
         thinkScroll = findViewById(R.id.think_scroll)
         btnToLatest = findViewById(R.id.btn_to_latest)
@@ -148,6 +165,17 @@ class MainActivity : AppCompatActivity() {
         }
         thinkScroll.setOnScrollChangeListener { _, _, _, _, _ -> updateToLatestButton() }
 
+        pgnInput.doAfterTextChanged { editable ->
+            if (!suppressPgnWatcher && ReviewTasks.state.value?.busy != true) {
+                val text = editable?.toString().orEmpty()
+                showHeaderPreview(text)
+                detectSavedUserColor(text)?.let { side ->
+                    colorGroup.check(if (side == "white") R.id.color_white else R.id.color_black)
+                }
+            }
+        }
+
+        findViewById<MaterialButton>(R.id.btn_paste).setOnClickListener { pasteFromClipboard() }
         findViewById<MaterialButton>(R.id.btn_pick_file).setOnClickListener {
             pickPgn.launch(arrayOf("application/x-chess-pgn", "application/octet-stream", "text/*", "*/*"))
         }
@@ -159,14 +187,19 @@ class MainActivity : AppCompatActivity() {
         findViewById<MaterialButton>(R.id.btn_pause).setOnClickListener { ReviewService.pause(this) }
         findViewById<MaterialButton>(R.id.btn_resume).setOnClickListener {
             val task = ReviewTasks.state.value ?: return@setOnClickListener
-            if (!Prefs.privacyAck && !Prefs.forceFallbackCoach) { maybeShowOnboarding(); return@setOnClickListener }
+            if (!Prefs.privacyAck && !Prefs.forceFallbackCoach) { Prefs.forceFallbackCoach = true }
             if (task.resumable) { clearThinkPanel(); ReviewService.start(this, task) }
         }
         findViewById<MaterialButton>(R.id.btn_result).setOnClickListener {
-            startActivity(Intent(this, ReviewActivity::class.java))
+            openReviewScreen(ReviewTasks.state.value?.result)
         }
         if (savedInstanceState == null) ReviewTasks.state.value?.takeIf { it.busy || it.resumable }?.let {
-            pgnInput.setText(it.pgn)
+            suppressPgnWatcher = true
+            try {
+                pgnInput.setText(it.pgn)
+            } finally {
+                suppressPgnWatcher = false
+            }
             colorGroup.check(if (it.color == "white") R.id.color_white else R.id.color_black)
             showHeaderPreview(it.pgn)
         }
@@ -182,8 +215,19 @@ class MainActivity : AppCompatActivity() {
         maybeShowOnboarding()
     }
 
+    private fun openReviewScreen(gameHtml: String? = null) {
+        val intent = Intent(this, ReviewActivity::class.java)
+        if (!gameHtml.isNullOrBlank()) {
+            intent.putExtra(ReviewActivity.EXTRA_GAME_HTML, gameHtml)
+        }
+        startActivity(intent)
+    }
+
     private fun maybeShowOnboarding() {
-        if (!Prefs.onboardingDone || (!Prefs.privacyAck && !Prefs.forceFallbackCoach)) {
+        if (!Prefs.privacyAck && !Prefs.forceFallbackCoach) {
+            Prefs.forceFallbackCoach = true
+        }
+        if (!Prefs.onboardingDone) {
             onboardingLauncher.launch(Intent(this, OnboardingActivity::class.java))
         }
     }
@@ -192,7 +236,12 @@ class MainActivity : AppCompatActivity() {
         runCatching {
             assets.open("sample.pgn").bufferedReader(Charset.forName("UTF-8")).use { it.readText() }
         }.onSuccess { text ->
-            pgnInput.setText(text)
+            suppressPgnWatcher = true
+            try {
+                pgnInput.setText(text)
+            } finally {
+                suppressPgnWatcher = false
+            }
             showHeaderPreview(text)
             colorGroup.check(R.id.color_white)
             Toast.makeText(this, getString(R.string.toast_sample_loaded), Toast.LENGTH_SHORT).show()
@@ -207,16 +256,166 @@ class MainActivity : AppCompatActivity() {
         handleSharedText(intent)
     }
 
+    private fun pasteFromClipboard() {
+        if (ReviewTasks.state.value?.busy == true) return
+        val cm = getSystemService(android.content.ClipboardManager::class.java)
+        val clipText = cm?.primaryClip?.takeIf { it.itemCount > 0 }
+            ?.getItemAt(0)?.coerceToText(this)?.toString()?.trim().orEmpty()
+        if (clipText.isEmpty()) {
+            Toast.makeText(this, R.string.clipboard_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (PlatformImport.hasSupportedGameUrl(clipText)) {
+            fetchPgnFromUrl(clipText)
+            return
+        }
+        loadSingleOrMultiPgn(clipText)
+    }
+
     private fun handleSharedText(intent: Intent?) {
-        val text = intent?.getStringExtra(Intent.EXTRA_TEXT) ?: return
-        if (text.isNotBlank() && looksLikePgn(text)) {
-            if (text.length > ReviewTask.MAX_PGN_CHARS || ReviewTasks.state.value?.busy == true) {
-                Toast.makeText(this, R.string.input_unavailable, Toast.LENGTH_LONG).show()
+        if (intent?.action == Intent.ACTION_VIEW) {
+            val viewUri = intent.data
+            if (viewUri != null) {
+                if (ReviewTasks.state.value?.busy == true) {
+                    Toast.makeText(this, R.string.input_unavailable, Toast.LENGTH_LONG).show()
+                } else {
+                    loadPgnFromContentUri(viewUri)
+                }
                 return
             }
+        }
+        val text = intent?.getStringExtra(Intent.EXTRA_TEXT) ?: return
+        if (text.isBlank()) return
+        if (ReviewTasks.state.value?.busy == true) {
+            Toast.makeText(this, R.string.input_unavailable, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (PlatformImport.hasSupportedGameUrl(text)) {
+            fetchPgnFromUrl(text)
+            return
+        }
+        if (looksLikePgn(text)) {
+            loadSingleOrMultiPgn(text, isShared = true)
+        }
+    }
+
+    private fun loadSingleOrMultiPgn(text: String, isShared: Boolean = false) {
+        val multi = PlatformImport.splitMultiPgn(text)
+        if (multi.size > 1) {
+            val labels = multi.map { it.label }.toTypedArray()
+            AlertDialog.Builder(this)
+                .setTitle(getString(R.string.pick_game_from_multi, multi.size))
+                .setItems(labels) { _, which ->
+                    val chosen = multi[which]
+                    applyLoadedPgn(chosen.pgn)
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+            return
+        }
+        if (text.length > ReviewTask.MAX_PGN_CHARS) {
+            Toast.makeText(this, R.string.pgn_limit, Toast.LENGTH_LONG).show()
+            return
+        }
+        val picked = applyLoadedPgn(text, showAutoToast = !isShared)
+        if (isShared) {
+            val msg = if (picked != null) {
+                val sideName = getString(if (picked == "white") R.string.color_white else R.string.color_black)
+                getString(R.string.toast_shared) + " · " + getString(R.string.auto_color_fmt, sideName)
+            } else {
+                getString(R.string.toast_shared)
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun fetchPgnFromUrl(rawUrlText: String, onLoaded: (() -> Unit)? = null) {
+        fun perform() {
+            lifecycleScope.launch {
+                btnStart.isEnabled = false
+                status.text = getString(R.string.fetching_url_pgn)
+                progress.isIndeterminate = true
+                progress.visibility = View.VISIBLE
+                try {
+                    val (fetchedPgn, sideHint) = withContext(Dispatchers.IO) {
+                        PlatformImport.fetchGameByUrl(rawUrlText, Prefs.chessComUsername)
+                    }
+                    status.text = ""
+                    val picked = applyLoadedPgn(fetchedPgn, preferredColor = sideHint, showAutoToast = false)
+                    val msg = if (picked != null) {
+                        val sideName = getString(if (picked == "white") R.string.color_white else R.string.color_black)
+                        getString(R.string.toast_shared) + " · " + getString(R.string.auto_color_fmt, sideName)
+                    } else {
+                        getString(R.string.toast_shared)
+                    }
+                    Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+                    onLoaded?.invoke()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    status.text = ""
+                    val errText = if (e.message == "chesscom_need_user") {
+                        getString(R.string.chesscom_url_need_user)
+                    } else {
+                        getString(R.string.import_fail, e.message ?: e.javaClass.simpleName)
+                    }
+                    Toast.makeText(this@MainActivity, errText, Toast.LENGTH_LONG).show()
+                } finally {
+                    progress.isIndeterminate = false
+                    if (ReviewTasks.state.value?.busy != true) {
+                        progress.visibility = View.GONE
+                        btnStart.isEnabled = true
+                    }
+                }
+            }
+        }
+        if (!Prefs.privacyAck) {
+            AlertDialog.Builder(this)
+                .setMessage(R.string.fetch_url_privacy)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok) { _, _ -> perform() }
+                .show()
+        } else {
+            perform()
+        }
+    }
+
+    private fun applyLoadedPgn(
+        text: String,
+        preferredColor: String? = null,
+        showAutoToast: Boolean = true,
+    ): String? {
+        suppressPgnWatcher = true
+        try {
             pgnInput.setText(text)
-            showHeaderPreview(text)
-            Toast.makeText(this, getString(R.string.toast_shared), Toast.LENGTH_SHORT).show()
+        } finally {
+            suppressPgnWatcher = false
+        }
+        showHeaderPreview(text)
+        val side = preferredColor?.takeIf { it == "white" || it == "black" } ?: detectSavedUserColor(text)
+        if (side != null) {
+            colorGroup.check(if (side == "white") R.id.color_white else R.id.color_black)
+            if (showAutoToast) {
+                val sideName = getString(if (side == "white") R.string.color_white else R.string.color_black)
+                Toast.makeText(this, getString(R.string.auto_color_fmt, sideName), Toast.LENGTH_SHORT).show()
+            }
+        }
+        return side
+    }
+
+    private fun detectSavedUserColor(text: String): String? {
+        val white = Regex("""\[White\s+"([^"]*)"""").find(text)?.groupValues?.get(1)?.trim().orEmpty()
+        val black = Regex("""\[Black\s+"([^"]*)"""").find(text)?.groupValues?.get(1)?.trim().orEmpty()
+        if (white.isEmpty() && black.isEmpty()) return null
+        val knownUsers = listOf(Prefs.lichessUsername.trim().trimStart('@'), Prefs.chessComUsername.trim())
+            .filter { it.isNotEmpty() }
+        if (knownUsers.isEmpty()) return null
+        val matchW = knownUsers.any { white.equals(it, ignoreCase = true) }
+        val matchB = knownUsers.any { black.equals(it, ignoreCase = true) }
+        return when {
+            matchW && !matchB -> "white"
+            matchB && !matchW -> "black"
+            else -> null
         }
     }
 
@@ -229,14 +428,22 @@ class MainActivity : AppCompatActivity() {
         val white = Regex("""\[White\s+"([^"]*)"""").find(text)?.groupValues?.get(1)
         val black = Regex("""\[Black\s+"([^"]*)"""").find(text)?.groupValues?.get(1)
         val date = Regex("""\[Date\s+"([^"]*)"""").find(text)?.groupValues?.get(1)
+        val result = Regex("""\[Result\s+"([^"]*)"""").find(text)?.groupValues?.get(1)
+            ?.takeIf { it != "*" && it.isNotBlank() }
         if (white != null || black != null) {
             gameInfoCard.visibility = View.VISIBLE
+            val suffix = buildString {
+                if (!date.isNullOrBlank()) append(" · ").append(date)
+                if (!result.isNullOrBlank()) append(" · ").append(result)
+            }
             gameInfo.text = getString(
                 R.string.white_black_fmt,
                 white ?: "?",
                 black ?: "?",
-                date?.let { " · $it" } ?: "",
+                suffix,
             )
+        } else {
+            gameInfoCard.visibility = View.GONE
         }
     }
 
@@ -256,18 +463,31 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, getString(R.string.toast_empty_pgn), Toast.LENGTH_SHORT).show()
             return
         }
+        if (PlatformImport.hasSupportedGameUrl(pgn)) {
+            fetchPgnFromUrl(pgn)
+            return
+        }
+        val multi = PlatformImport.splitMultiPgn(pgn)
+        if (multi.size > 1) {
+            loadSingleOrMultiPgn(pgn)
+            return
+        }
         val userColor = when (colorGroup.checkedButtonId) {
             R.id.color_white -> "white"
             R.id.color_black -> "black"
             else -> {
-                Toast.makeText(this, getString(R.string.toast_pick_color), Toast.LENGTH_SHORT).show()
-                return
+                val detected = detectSavedUserColor(pgn)
+                if (detected != null) {
+                    colorGroup.check(if (detected == "white") R.id.color_white else R.id.color_black)
+                    detected
+                } else {
+                    Toast.makeText(this, getString(R.string.toast_pick_color), Toast.LENGTH_SHORT).show()
+                    return
+                }
             }
         }
         if (!Prefs.privacyAck && !Prefs.forceFallbackCoach) {
-            Toast.makeText(this, getString(R.string.onboarding_need_privacy), Toast.LENGTH_LONG).show()
-            onboardingLauncher.launch(Intent(this, OnboardingActivity::class.java))
-            return
+            Prefs.forceFallbackCoach = true
         }
         if (!Prefs.canStartReview()) {
             Toast.makeText(this, getString(R.string.onboarding_need_privacy), Toast.LENGTH_LONG).show()
@@ -299,13 +519,16 @@ class MainActivity : AppCompatActivity() {
         setBusy(busy)
         findViewById<MaterialButton>(R.id.btn_pause).visibility = if (busy) View.VISIBLE else View.GONE
         findViewById<MaterialButton>(R.id.btn_resume).visibility = if (task?.resumable == true) View.VISIBLE else View.GONE
-        findViewById<MaterialButton>(R.id.btn_result).visibility = if (task?.status == "succeeded") View.VISIBLE else View.GONE
+        val btnResult = findViewById<MaterialButton>(R.id.btn_result)
+        btnResult.visibility = if (task?.status == "succeeded") View.VISIBLE else View.GONE
+        btnResult.setText(if (!task?.result.isNullOrBlank()) R.string.open_latest_review else R.string.open_library)
         if (task == null) {
             status.text = ""
             progress.visibility = View.GONE
             clearThinkPanel()
             return
         }
+        thinkCard.visibility = if (busy || panelHasContent) View.VISIBLE else View.GONE
         // Pure-tool build picks wording without AI/API mentions for user-visible statuses.
         fun str(full: Int, local: Int) = getString(if (BuildConfig.LLM_COACH_ENABLED) full else local)
         status.text = when (task.status) {
@@ -330,7 +553,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (task.status == "succeeded" && !task.opened) {
             ReviewTasks.update(true) { it.copy(opened = true) }
-            startActivity(Intent(this, ReviewActivity::class.java))
+            openReviewScreen(task.result)
         }
     }
 
@@ -341,6 +564,7 @@ class MainActivity : AppCompatActivity() {
         lastThinkKind = null
         proseExtractor = JsonProseExtractor()
         btnToLatest.visibility = View.GONE
+        thinkCard.visibility = View.GONE
     }
 
     /**
@@ -352,6 +576,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun appendThink(kind: Pipeline.ThinkKind, text: String) {
         if (text.isEmpty()) return
+        thinkCard.visibility = View.VISIBLE
         if (!panelHasContent) {
             thinkLog.setText("", TextView.BufferType.EDITABLE)
             panelHasContent = true
@@ -552,7 +777,7 @@ class MainActivity : AppCompatActivity() {
     private fun setBusy(busy: Boolean) {
         btnStart.isEnabled = !busy
         pgnInput.isEnabled = !busy
-        for (id in listOf(R.id.btn_pick_file, R.id.btn_sample, R.id.btn_import, R.id.color_white, R.id.color_black)) {
+        for (id in listOf(R.id.btn_paste, R.id.btn_pick_file, R.id.btn_sample, R.id.btn_import, R.id.color_white, R.id.color_black)) {
             findViewById<View>(id).isEnabled = !busy
         }
         btnStart.text = if (busy) getString(R.string.review_in_progress) else getString(R.string.start_review)

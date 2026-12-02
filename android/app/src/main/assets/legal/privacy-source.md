@@ -4,7 +4,7 @@
 
 **运营主体：** Johns0n（个人开发者）  
 **联系邮箱：** cuishen.cheng@gmail.com  
-**对应源码：** https://github.com/crazycars/chess-review-skill
+**对应源码：** https://github.com/crazycars/chess-review
 
 默认以本机 Stockfish 完成复盘。云端 AI 讲解为可选功能：仅在你主动配置 API、确认云端处理说明并发起 AI 复盘或测试连接后才会联网。
 

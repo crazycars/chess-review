@@ -202,6 +202,29 @@ class OverviewLines(unittest.TestCase):
         self.assertIn('残局', line)
         self.assertIn('明显失误', line)
 
+    def test_all_eco_entries_are_legal_moves(self):
+        import json
+        book = json.loads((SCRIPTS / 'eco.json').read_text(encoding='utf-8'))['by_uci']
+        self.assertGreater(len(book), 100)
+        for seq, meta in book.items():
+            board = chess.Board()
+            for uci in seq.split():
+                mv = chess.Move.from_uci(uci)
+                self.assertIn(mv, board.legal_moves, f'Illegal UCI {uci} in {seq} ({meta})')
+                board.push(mv)
+
+    def test_tactical_enrichment_proves_mate_and_unique_defense(self):
+        from explain import tactical_enrichment
+        # Back-rank mate in 1 missed by Ra2
+        fen = '6k1/5ppp/8/8/8/8/8/R6K w - - 0 1'
+        row = {'move': 'Ra2', 'is_user': True, 'classification': 'miss',
+               'before': {'mate': 1}, 'after': {'cp': 500}}
+        res = tactical_enrichment(fen, row, {'score_pov': 'side_to_move'}, ['Ra8#'], 'zh')
+        self.assertTrue(res['assert_mate'])
+        self.assertIn('规则证明', res['extra_fix'])
+        res_en = tactical_enrichment(fen, row, {'score_pov': 'side_to_move'}, ['Ra8#'], 'en')
+        self.assertIn('[Verified proof]', res_en['extra_fix'])
+
     def test_phase_sentence_empty(self):
         self.assertEqual(phase_sentence({'rows': []}, 'zh'), '')
 

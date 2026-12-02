@@ -5,7 +5,7 @@ from pathlib import Path
 
 from classify import annotate_rows, effective_loss, label_for
 from explain import (lesson_text, opening_sentence, phase_sentence,
-                     uci_prefix_from_states)
+                     tactical_enrichment, uci_prefix_from_states)
 
 _TEXT = {
     'zh': {
@@ -102,16 +102,26 @@ def build_fallback_review(analysis, user_color, archive_date, timezone='UTC',
         # Deterministic explanations (win% swing, reason, better-move rationale);
         # any missing engine data falls back to the generic texts below.
         explained = lesson_text(fen, row, analysis, user_color, language, better[0])
+        tactical = tactical_enrichment(fen, row, analysis, better, language)
+        sep = ' ' if language == 'en' else ''
+        why_text = explained['why'] or text['why']
+        if tactical['extra_why']:
+            why_text = why_text + sep + tactical['extra_why']
+        fix_text = explained['fix'] or (text['fix'] % better[0])
+        if tactical['extra_fix']:
+            fix_text = fix_text + sep + tactical['extra_fix']
         lessons.append({
             'ply': ply, 'tag': label_for(cls, language),
             'title': text['title'] % row.get('move', ''),
             'summary': explained['summary'] or text['summary'],
-            'why': explained['why'] or text['why'],
-            'fix': explained['fix'] or text['fix'] % better[0],
+            'why': why_text,
+            'fix': fix_text,
             'habit': explained['habit'] or text['habit'],
-            'hint': text['hint'], 'actual_plies': 2, 'better': better,
+            'hint': text['hint'], 'actual_plies': 2,
+            'better': tactical['better_override'] or better,
             'positive': cls in ('best', 'excellent', 'good', 'book'),
-            'assert_mate': False, 'accepted_moves': [],
+            'assert_mate': bool(tactical['assert_mate']),
+            'accepted_moves': tactical['accepted_moves'],
         })
     if not lessons:
         raise ValueError('Cannot build fallback review: no legal engine PV on user moves')

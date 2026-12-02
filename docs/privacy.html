@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy · 隐私政策 — Chess Review (国际象棋复盘)</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f8faf9;
+      --card: #ffffff;
+      --text: #1b2420;
+      --muted: #52625b;
+      --accent: #235c45;
+      --border: #dfe7e3;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #111614;
+        --card: #19211e;
+        --text: #e8efec;
+        --muted: #9fb0a8;
+        --accent: #6ec49e;
+        --border: #2a3631;
+      }
+    }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+    main {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 24px 28px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 1.6rem;
+      color: var(--accent);
+    }
+    h2 {
+      margin: 22px 0 8px;
+      font-size: 1.12rem;
+      color: var(--accent);
+    }
+    p, li {
+      margin: 8px 0;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+    .lang-nav {
+      display: flex;
+      gap: 12px;
+      margin: 12px 0 18px;
+      font-size: 0.95rem;
+    }
+    a {
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="lang-nav">
+      <a href="#en">English</a> · <a href="#zh">简体中文</a>
+    </div>
+
+    <article class="card" id="en">
+      <h1>Privacy Policy — Chess Review</h1>
+      <p class="meta">
+        Last updated: 2026-12-02 · Package: <code>com.Johns0n.chessview</code><br />
+        Developer: Johns0n (Individual) · Contact:
+        <a href="mailto:cuishen.cheng@gmail.com">cuishen.cheng@gmail.com</a><br />
+        Source Code (GPL-3.0):
+        <a href="https://github.com/crazycars/chess-review">github.com/crazycars/chess-review</a>
+      </p>
+
+      <h2>1. Offline-First &amp; No Data Collection</h2>
+      <p>
+        Chess Review runs offline by default using the bundled Stockfish 19 engine on your device.
+        The developer does <strong>not</strong> operate any backend server and does <strong>not</strong>
+        collect, sell, or share your personal data, games, analytics, advertising IDs, or crash logs.
+      </p>
+
+      <h2>2. Local Processing &amp; Storage</h2>
+      <p>
+        PGN validation, Stockfish engine analysis, interactive review pages, progress statistics,
+        mistake drills, and personal notes are processed and stored exclusively in your device's
+        private app storage until you delete them or uninstall the app. System cloud backup is disabled.
+      </p>
+
+      <h2>3. Optional Cloud AI Coaching (BYOK)</h2>
+      <p>
+        Cloud AI coaching is strictly optional and disabled by default. Only if you explicitly enable
+        Cloud AI in Settings, confirm the in-app privacy prompt, and enter your own API endpoint and
+        API key will the app send game metadata, move summaries, engine evaluations, and prompts
+        directly from your device to your chosen OpenAI-compatible provider. Your API key is stored
+        locally using Android Keystore encryption (<code>EncryptedSharedPreferences</code>) and is
+        excluded from backups and diagnostics. You may revoke consent, switch back to local engine
+        only, or clear your API key at any time in Settings &rarr; Data &amp; Backup.
+      </p>
+
+      <h2>4. Optional Public Game Import</h2>
+      <p>
+        If you choose to import public games from Lichess or Chess.com, or paste a public game URL,
+        only the username or public game URL you enter is sent directly to the selected platform to
+        retrieve public PGN data. The app never asks for or stores platform passwords.
+      </p>
+
+      <h2>5. Exports, Diagnostics &amp; Deletion</h2>
+      <p>
+        Backup ZIP exports and diagnostic log exports are strictly user-initiated via the system file
+        picker; nothing is uploaded automatically. Diagnostic logs contain only app/Android versions,
+        CPU ABI, timing, and error codes (never PGNs, player names, API keys, or AI output). You can
+        permanently erase all local reviews and notes at any time in Settings &rarr; Data &amp; Backup.
+      </p>
+
+      <h2>6. Permissions</h2>
+      <p>
+        <code>INTERNET</code> (only for optional game import or user-configured AI API),
+        <code>FOREGROUND_SERVICE</code> / <code>FOREGROUND_SERVICE_DATA_SYNC</code> &amp;
+        <code>WAKE_LOCK</code> (keeping user-started analysis running), and
+        <code>POST_NOTIFICATIONS</code> (optional progress/completion notifications on Android 13+).
+        No camera, microphone, location, contacts, or broad storage permissions are requested.
+      </p>
+    </article>
+
+    <article class="card" id="zh">
+      <h1>隐私政策 · 国际象棋复盘</h1>
+      <p class="meta">
+        更新日期：2026-12-02 · 包名：<code>com.Johns0n.chessview</code><br />
+        开发者：Johns0n（个人） · 联系邮箱：
+        <a href="mailto:cuishen.cheng@gmail.com">cuishen.cheng@gmail.com</a><br />
+        开源代码（GPL-3.0）：
+        <a href="https://github.com/crazycars/chess-review">github.com/crazycars/chess-review</a>
+      </p>
+
+      <h2>1. 离线优先，不收集用户数据</h2>
+      <p>
+        本应用默认使用内置 Stockfish 19 引擎在你的设备本地离线完成棋局复盘。开发者<strong>不架设</strong>任何业务后台服务器，
+        <strong>不集成</strong>广告、统计、埋点或远程崩溃上报 SDK，也不收集或向第三方出售任何个人信息。
+      </p>
+
+      <h2>2. 本机处理与存储</h2>
+      <p>
+        棋谱校验、引擎分析、互动复盘页、成长统计、错题训练与个人笔记均仅在你的手机本地处理并保存在应用私有目录中，直至你主动删除或卸载应用。系统云备份已关闭。
+      </p>
+
+      <h2>3. 可选：自备云端 AI 讲解（BYOK）</h2>
+      <p>
+        云端 AI 讲解默认关闭。仅当你主动在设置中切换到「云端 AI 讲解」、确认隐私提示并填写自己的接口地址与 API Key 后，
+        应用才会从本机直连你填写的服务商，发送对局摘要、引擎评估与提示词。API Key 使用 Android Keystore 加密保存在本机，
+        不会写入备份或诊断文件。你可随时在「设置 → 数据与备份」中撤回云端授权或清除 API Key。
+      </p>
+
+      <h2>4. 可选：公开棋谱导入</h2>
+      <p>
+        仅当你主动从 Lichess / Chess.com 导入公开对局或粘贴对局链接时，应用会向对应平台请求公开 PGN 数据，不会登录账号或收集密码。
+      </p>
+
+      <h2>5. 导出、诊断与删除</h2>
+      <p>
+        备份 ZIP 与诊断日志均由你手动通过系统文件选择器导出，不会自动上传。诊断日志仅含版本、架构、耗时与错误码，不含棋谱、玩家名、API Key 或 AI 输出。
+        你可随时在「设置 → 数据与备份」中一键清空全部本地复盘与笔记。
+      </p>
+
+      <h2>6. 权限说明</h2>
+      <p>
+        <code>INTERNET</code>（仅用于可选导入对局或调用自备 AI）、<code>FOREGROUND_SERVICE</code> / <code>FOREGROUND_SERVICE_DATA_SYNC</code> 与
+        <code>WAKE_LOCK</code>（保障你发起的复盘在后台完成）、<code>POST_NOTIFICATIONS</code>（Android 13+ 进度与完成提醒，可拒绝）。
+        不申请通讯录、定位、相机、麦克风或全盘存储权限。
+      </p>
+    </article>
+  </main>
+</body>
+</html>
